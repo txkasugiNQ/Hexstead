@@ -37,10 +37,22 @@ Start-Sleep -Milliseconds 200
 for ($i = 0; $i -lt 50 -and [W]::Dialog() -ne 0; $i++) { Start-Sleep -Milliseconds 100 }
 if ([W]::Dialog() -ne 0) { throw 'the file dialog did not close' }`);
 
+/* What is on the screen when something goes wrong: window texts, the web view's command line, a screenshot. */
+const diagnose = () => ps(`Get-Process Hexstead -ErrorAction SilentlyContinue | ForEach-Object { "Hexstead pid $($_.Id) window '$($_.MainWindowTitle)'" }
+Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object { $_.CommandLine }
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+$all = [Windows.Automation.Condition]::TrueCondition
+foreach ($p in Get-Process Hexstead -ErrorAction SilentlyContinue) {
+  $c = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty, $p.Id)
+  [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $c) | ForEach-Object { $_.FindAll('Descendants', $all) } | Select-Object -First 40 | ForEach-Object { "  $($_.Current.ClassName): $($_.Current.Name)" }
+}
+$b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+[Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $b.Size); $i.Save('${path.join(out, 'failure.png')}')`);
+
 async function start() {
   const p = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port }, stdio: 'ignore' });
   p.on('exit', c => { p.code = c; });
-  const t = await until('page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url.includes('index.html')), 40000);
+  const t = await until('page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url.includes('index.html')), 25000);
   const ws = new WebSocket(t.webSocketDebuggerUrl), open = new Map(); let n = 0;
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   ws.onmessage = m => { const d = JSON.parse(m.data); if (open.has(d.id)) { open.get(d.id)(d); open.delete(d.id); } };
@@ -108,4 +120,5 @@ const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
   await g.close();
   fs.rmSync(folder, { recursive: true });
   console.log('All checks passed.'); process.exit(0);
-})().catch(e => { console.log((process.env.GITHUB_ACTIONS ? '::error::' : '') + e.message.replace(/\r?\n/g, ' | ')); process.exit(1); });
+})().catch(e => { try { console.log(diagnose()); } catch (x) { console.log(x.message); }
+  console.log((process.env.GITHUB_ACTIONS ? '::error::' : '') + e.message.replace(/\r?\n/g, ' | ')); process.exit(1); });
