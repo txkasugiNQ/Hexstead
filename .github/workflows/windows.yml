@@ -1,0 +1,26 @@
+# Builds Hexstead.exe on a real Windows machine and plays through it. The finished exe is attached to the run.
+name: Windows app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['app/**', 'windows/**', 'build.ps1', 'tools/test-windows.js', 'tools/uitest.js', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: cmd
+        run: powershell -ExecutionPolicy Bypass -File build.ps1
+      - name: Test
+        run: node tools/test-windows.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Hexstead
+          path: |
+            Hexstead.exe
+            build/test/
