@@ -13,6 +13,17 @@ An offline strategy trainer for hex-island settling games. Open `Hexstead.app` t
 Clone the repository first.
 
 - **Mac:** install Apple's command line tools (`xcode-select --install`), then run `./build.sh`.
-- **Windows or Linux:** open `app/index.html` in a browser (not yet tested there). The browser keeps its own progress.
+- **Windows:** download the repository (Code, then Download ZIP), unpack it and double-click `windows/Start Hexstead.cmd`, or open `windows/Hexstead.html` in Edge or Chrome. Not yet tested on a Windows machine. The browser keeps its own progress.
+- **Linux:** open `windows/Hexstead.html` in a browser (not tested).
+
+`windows/Hexstead.html` is generated from `app/` by `./build.sh`; do not edit it by hand.
 
 Progress is not part of the repository.
+
+## Notes for building a native Windows app
+
+- `app/` is the whole game (plain HTML, CSS and JavaScript, no dependencies). Reuse it unchanged.
+- `mac/` and `build.sh` are Mac only. A Windows wrapper replaces them.
+- Saving: in a browser the game uses `localStorage`. The Mac wrapper instead passes the saved JSON in as `window.__SAVE__` and receives it through `window.webkit.messageHandlers.save` (see `app/progress.js` and `mac/main.swift`).
+- The scripts in `tools/` are written for Apple's `jsc` shell (`print`, `readFile`, `arguments`); on Windows they need small changes to run with Node.
+- Keep it offline: no network requests.

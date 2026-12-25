@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hexstead</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{--ink:#17303A;--mut:#5A727C;--line:#D9E4E7;--bg:#EEF4F5;--panel:#fff;--pri:#1C4E5B;--pri2:#153E49;--gold:#E9B949;--teal:#2C7A83;--a:#1F7F55;--b:#4F7F2A;--c:#99690A;--d:#B9531F;--e:#B52E3B;--r:10px;
+font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--ink);background:var(--bg);color-scheme:light}
+*{box-sizing:border-box;margin:0}html,body,#app{height:100%}body{-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;cursor:default}
+button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}button:disabled{cursor:default}:focus-visible{outline:3px solid #7FB7C4;outline-offset:2px}
+h1{font-size:27px;line-height:1.2;font-weight:600;letter-spacing:-.01em;text-wrap:balance}h2{font-size:16px;font-weight:600;margin:0 0 10px}h2 small{font-weight:500;color:var(--mut);font-size:13px;margin-left:6px}h3{font-size:16px;font-weight:600}
+.num,.lv b,.ring b,.score,.pl strong,.rc b,.port,td,dd{font-family:"DIN Alternate","Avenir Next",sans-serif;font-variant-numeric:tabular-nums}
+.tip,.mut{color:var(--mut);font-size:13.5px}.tip{margin-top:8px}.lead{color:var(--mut);margin:6px 0 20px;max-width:56ch}.lead em{display:inline-flex;align-items:center;gap:2px;margin-right:8px;font-style:normal;color:var(--ink)}
+.btn{background:#fff;border:1px solid #C5D5D9;border-radius:9px;padding:8px 15px;font-weight:600;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:background .12s,border-color .12s}.btn:hover:not(:disabled){background:#F2F7F8;border-color:#9DB8BF}.btn:active:not(:disabled){transform:translateY(1px)}.btn:disabled{opacity:.42}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover:not(:disabled){background:var(--pri2)}.btn.ghost{background:none;border-color:transparent}.btn.ghost:hover{background:#0f3a4412}.btn.sm{padding:5px 11px;font-size:13.5px}.btn.on{background:#DCEBEE;border-color:var(--teal)}.btn.big{padding:13px 22px}.btn.xl{padding:14px 24px;font-size:16px}.btn.danger{background:var(--e);border-color:var(--e);color:#fff}
+.link{color:#1B6673;font-weight:600;font-size:13.5px;padding:0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9CC3CB}.link:hover{text-decoration-color:currentColor}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.chip{display:inline-block;width:12px;height:12px;border-radius:4px;flex:none}.ico{flex:none;vertical-align:-4px}
+.seg{display:inline-flex;background:#E2ECEE;border-radius:9px;padding:3px}.seg button{padding:5px 12px;border-radius:7px;font-size:14px;font-weight:500;color:#40606B;white-space:nowrap}.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px #17303a26}
+.nav{height:60px;display:flex;align-items:center;gap:26px;padding:0 28px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px;padding:0}.nav nav{display:flex;gap:4px;flex:1}.nav nav button{padding:7px 13px;border-radius:8px;font-weight:500;color:var(--mut)}.nav nav button:hover{color:var(--ink)}.nav nav button.on{color:var(--ink);background:var(--bg);font-weight:600}
+.lv{display:flex;gap:10px;align-items:center}.lv>b{background:var(--gold);width:32px;height:35px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font-size:16px}.lv span{font-size:13px;font-weight:600;display:block;white-space:nowrap}.lv i,.skill i,.bar,.sim i{display:block;height:6px;border-radius:3px;background:#DCE7EA;overflow:hidden}.lv i{width:120px;margin-top:3px}.lv u,.skill u,.bar u,.sim u{display:block;height:100%;background:var(--teal);border-radius:3px}
+main{max-width:1240px;margin:0 auto;padding:30px 28px 50px}.cols{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:44px;align-items:start}.side{display:grid;gap:30px}
+.setup{background:var(--panel);border-radius:16px;padding:32px 34px;border:1px solid var(--line)}.botrow,.optrow{display:flex;align-items:center;gap:11px;padding:9px 0}.botrow span,.optrow label{width:138px;font-weight:500}.botrow .seg,.optrow .seg{margin-left:0}.optrow label{width:161px}.startrow{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.resume{display:flex;gap:10px;align-items:center;background:#FBF3DC;border:1px solid #E9D9A6;border-radius:12px;padding:12px 18px;margin-bottom:22px}.resume div{flex:1}.resume span{display:block;color:#6B5A25;font-size:14px}
+.task{display:flex;gap:11px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.task>div{flex:1;font-size:14.5px;line-height:1.35}.task>b{font-size:13px;color:var(--mut);white-space:nowrap}.tick{width:21px;height:21px;border-radius:50%;border:2px solid #B5C8CD;flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff}.done .tick{background:var(--a);border-color:var(--a)}.done>div{color:var(--mut)}.bar{margin-top:6px}
+.skill{display:grid;grid-template-columns:118px 1fr 34px;gap:11px;align-items:center;padding:6px 0;font-size:14.5px}.skill b{text-align:right}
+.score{display:inline-grid;place-items:center;min-width:32px;height:23px;padding:0 6px;border-radius:7px;color:#fff;font-size:14px;font-weight:700;background:var(--g)}.score.big{min-width:46px;height:42px;font-size:21px;border-radius:10px}
+.g-a{--g:var(--a)}.g-b{--g:var(--b)}.g-c{--g:var(--c)}.g-d{--g:var(--d)}.g-e{--g:var(--e)}
+/* board */
+.board{display:block;width:100%;height:100%}.bw .board{overflow:visible}.plate{fill:#FCFBF6;stroke:#17303a33;stroke-width:1.5}.num{font-size:27px;font-weight:700;text-anchor:middle}.port{font-size:18px;font-weight:700;text-anchor:middle;fill:#234B57}.mk{transform-origin:0 0;transition:opacity .2s}.mk.dim{opacity:.55}.mk.hit{animation:hit 1.2s ease}.mk.hit .plate{fill:#FFE89A;stroke:#C98A0B;stroke-width:4}
+@keyframes hit{0%,100%{transform:scale(1)}30%{transform:scale(1.28)}60%{transform:scale(1.14)}}g.pop{animation:pop .34s cubic-bezier(.2,1.5,.4,1);transform-box:fill-box;transform-origin:center}@keyframes pop{from{transform:scale(.3);opacity:0}}
+.banditAt{transition:transform .5s ease}
+.sv,.se,.sh{cursor:pointer}.hitc,.hitl{fill:transparent;stroke:transparent;stroke-width:44}.hitc{stroke:none}.sv .vis{fill:#ffffffd9;stroke:#1C4E5B;stroke-width:4;animation:br 1.6s ease-in-out infinite}.sv:hover .vis{fill:var(--gold);r:20px;animation:none}.se .vis{stroke:#ffffffe6;stroke-width:13;stroke-linecap:round;stroke-dasharray:1 17;animation:br 1.6s ease-in-out infinite}.se:hover .vis{stroke:var(--gold);stroke-dasharray:none;animation:none}.sh{fill:#fff;fill-opacity:.1;stroke:#fff;stroke-width:5;stroke-dasharray:12 9}.sh:hover{fill:var(--gold);fill-opacity:.4;stroke-dasharray:none}@keyframes br{50%{opacity:.55}}
+.ring{fill:none}circle.ring.best{stroke:#F0B21C;stroke-width:7}circle.ring.you{stroke:#17303A;stroke-width:6;stroke-dasharray:9 7}.star{fill:#F0B21C;stroke:#fff;stroke-width:5;paint-order:stroke;stroke-linejoin:round}.pin{fill:#D8452F;stroke:#fff;stroke-width:4;paint-order:stroke}.me{stroke-width:9;stroke-linecap:round;stroke-dasharray:3 15}.me.best{stroke:#F0B21C;stroke-width:12}.me.you{stroke:#17303A}.mh{fill:none;stroke-width:9}.mh.best{stroke:#F0B21C}.mh.you{stroke:#17303A;stroke-dasharray:14 10}
+/* game */
+.game{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 352px;overflow:hidden}.sea{grid-template-columns:minmax(0,1fr);overflow:hidden;background:#DDEBEE;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}.top{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 16px 0}.top .btn{justify-self:start}.round{justify-self:end;color:var(--mut);font-size:13.5px}.prompt{padding:7px 18px;border-radius:9px;font-weight:600;background:#ffffffb0;color:var(--mut)}.prompt.me{background:var(--pri);color:#fff}
+.bw{position:relative;min-height:0}.bw .board{position:absolute;inset:0}.dice{position:absolute;right:20px;bottom:12px;display:flex;gap:7px}.die{width:46px;height:46px}.die rect{fill:#fff;stroke:#B9CDD3;stroke-width:1.500}.die circle{fill:var(--ink)}
+.dock{position:relative;z-index:2;background:var(--panel);border-top:1px solid var(--line);padding:11px 16px;display:flex;align-items:center;gap:14px}.hand{display:flex;gap:6px}.rc{width:50px;height:62px;border-radius:9px;display:grid;place-items:center;align-content:center;gap:1px;background:var(--rc);border:1px solid #17303a1f;cursor:default}.rc b{font-size:18px;line-height:1}.rc.none{opacity:.38}.r-wood{--rc:#DCEBE2}.r-brick{--rc:#F6DFD7}.r-sheep{--rc:#E8F2DA}.r-wheat{--rc:#FAEDC6}.r-ore{--rc:#E2E7EE}
+.devs{display:flex;flex-wrap:wrap;gap:5px;max-width:190px}.dc{background:#2A6470;color:#fff;border-radius:7px;padding:4px 10px;font-size:13px;font-weight:600;white-space:nowrap}.dc:hover{background:var(--pri2)}.dc.off{background:#E2ECEE;color:#48656F;cursor:help}
+.builds{display:flex;gap:5px;margin-left:auto}.bb{position:relative;width:74px;height:62px;border-radius:9px;display:grid;place-items:center;align-content:center;gap:1px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#fff}.bb:hover:not(:disabled){border-color:var(--teal);background:#F2F8F9}.bb.on{background:#DCEBEE;border-color:var(--teal)}.bb:disabled{background:#F5F8F9;border-color:transparent}.bb:disabled>*{opacity:.42}.bb small{position:absolute;top:3px;right:6px;font-size:11px;color:var(--mut);font-weight:500}.dock .btn.big{min-width:112px;justify-content:center;height:62px}
+.rail{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}.pls{padding:8px 8px 4px}.pl{display:grid;grid-template-columns:12px minmax(0,1fr) auto 30px;gap:3px 10px;align-items:center;padding:8px 10px;border-radius:9px}.pl.cur{background:#E8F1F3}.pn b{font-weight:600}.pn span{color:var(--mut);font-size:12.5px;margin-left:6px}.pg{display:flex;gap:4px;font-size:13px}.pg em,.log em,.deal em,.replies em,.hist em{font-style:normal;display:inline-flex;align-items:center;gap:1px;font-weight:600}.ps{grid-column:2/4;grid-row:2;display:flex;gap:13px;font-size:14px;font-weight:600}.ps small{font-weight:500;color:var(--mut);font-size:12px;margin-left:3px}.ps .warn{color:var(--e)}.ps .held{background:#FBEBC0;border-radius:5px;margin:0 -5px;padding:0 5px}.pl strong{grid-column:4;grid-row:1/3;font-size:25px;text-align:right}
+.tabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line)}.tabs button{padding:9px 12px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1px}.tabs .on{color:var(--ink);border-color:var(--teal)}.feed{flex:1;overflow-y:auto;padding:14px;min-height:0}.log{list-style:none;padding:0;font-size:14px}.log li{padding:4px 0}
+.ctools{display:flex;gap:8px;margin-bottom:12px}.rate{background:#F4F8F9;border-radius:12px;padding:14px;user-select:text;-webkit-user-select:text}.rate header{display:flex;gap:12px;align-items:center;margin-bottom:9px}.rate header span:not(.score){font-size:13.5px;color:var(--mut)}.rate p{font-size:14.5px;margin-top:6px}.rate .lesson{background:#FBF1D3;border-radius:8px;padding:9px 11px;margin-top:11px;font-size:14px}.acts{display:flex;gap:16px;margin-top:11px;flex-wrap:wrap}
+.prev{margin-top:12px}.prev details{border-bottom:1px solid var(--line)}.prev summary{display:flex;gap:10px;align-items:center;padding:7px 2px;font-size:14px;cursor:pointer;list-style:none}.prev summary::-webkit-details-marker{display:none}.prev small{margin-left:auto;color:var(--mut)}.prev p{font-size:13.5px;padding:0 2px 7px;color:#3E5964}
+.hint{background:#FBF5E1;border-radius:12px;padding:13px;margin-bottom:12px}.hint button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;margin-top:5px}.hint button.on{background:#fff}.hint button b{display:block;font-weight:600;font-size:14.5px}.hint button span{font-size:13.5px;color:#5E5530}
+.bank>div{display:grid;grid-template-columns:22px 1fr auto 88px;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}.bank b{font-weight:600}.bank em{font-style:normal;color:var(--mut);text-align:right}
+div.pop{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 10px 36px #0f2d3638;width:max-content;min-width:380px;max-width:94%;z-index:3}.pop>small{color:var(--mut);display:block;margin-top:10px}.pop .deal{display:flex;gap:34px;margin-top:10px}.deal small{display:block;color:var(--mut)}.deal em{font-size:18px;margin-right:8px}.deal .ico{width:26px;height:26px}
+.tw{display:flex;gap:26px;margin-top:8px;flex-wrap:wrap}.tw small{color:var(--mut)}.tw .st button,.tw .st span{width:47px}.tw .steps{gap:5px}.steps{display:flex;gap:8px;margin-top:6px}.st{display:grid;justify-items:center;gap:3px}.st button{width:52px;height:24px;border-radius:7px;background:#EDF3F5;font-weight:700}.st button:hover:not(:disabled){background:#D8E6E9}.st button:disabled{opacity:.35}.st span{width:52px;height:46px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:3px;background:var(--rc);opacity:.6}.st span.has{opacity:1;box-shadow:inset 0 0 0 2px var(--teal)}.replies{margin-top:12px;display:grid;gap:6px}.replies>div{display:flex;align-items:center;gap:10px}.replies .btn{margin-left:auto}.replies span{color:var(--mut);display:inline-flex;gap:5px;align-items:center}
+/* review + drills */
+.res{display:flex;gap:10px;align-items:center;margin-bottom:22px}.resh{flex:1}.resh p{margin-top:4px}.rv{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(330px,1fr);gap:30px;align-items:start}.rvb{background:#DDEBEE;border-radius:16px;padding:10px;position:relative}.legend{display:flex;gap:18px;padding:6px 10px 8px;font-size:13.5px;flex-wrap:wrap}.legend span{display:inline-flex;gap:7px;align-items:center}.k{width:16px;height:16px;border-radius:50%;border:3px solid #F0B21C}.k.you{border:3px dashed var(--ink)}.step{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:14px;color:var(--mut)}.rvs h2{margin-top:22px}.rvs h1{font-size:22px;margin-bottom:6px}.rvs .rate{background:#fff;border:1px solid var(--line)}
+.worst{display:grid;gap:4px}.worst button{display:flex;gap:10px;align-items:center;padding:5px 6px;border-radius:8px;text-align:left}.worst button:hover{background:#E1ECEE}.strip{display:flex;flex-wrap:wrap;gap:5px;padding:5px;margin:0 -5px;max-height:190px}.strip button{width:36px;height:27px;border-radius:7px;background:var(--g);color:#fff;font-weight:700;font-size:13px;opacity:.86}.strip .on{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.cols3{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:40px;margin-top:38px}.lk b{font-size:20px}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}th{font-weight:500;color:var(--mut);text-align:left;font-size:13px}td,th{padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}td .chip{margin-right:7px;vertical-align:-1px}.hist td{padding:8px 10px 8px 0}
+.dc2{display:flex;gap:4px;height:150px}.db{flex:1;display:flex;flex-direction:column;align-items:center;font-size:12.5px}.db b{font-size:12px;font-weight:600}.db div{flex:1;width:100%;position:relative;border-bottom:1px solid #B5C8CD}.db u{position:absolute;bottom:0;left:12%;right:12%;background:var(--teal);border-radius:4px 4px 0 0}.db s{position:absolute;left:0;right:0;height:2px;background:var(--ink)}.db:hover u{background:var(--pri)}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}.kinds button{text-align:left;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:#fff}.kinds button:hover{border-color:#9DB8BF}.kinds .on{border-color:var(--teal);background:#E4F0F2}.kinds b{display:block;font-weight:600}.kinds span{font-size:13px;color:var(--mut);line-height:1.3;display:block}.alts{padding-left:20px;margin-top:12px;font-size:14px}.alts li{padding:2px 0}.alts span{color:var(--mut);margin-left:8px}.sim{margin-top:12px}.sim>div{display:grid;grid-template-columns:92px 1fr 42px;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.lvhead{display:flex;gap:22px;align-items:center;margin-bottom:34px}.lvhead dl{margin-left:auto;display:flex;gap:30px}.lvhead dt{color:var(--mut);font-size:13.5px}.lvhead dd{font-size:26px;font-weight:700;line-height:1.1}div.ring{width:78px;height:78px;border-radius:50%;background:conic-gradient(var(--teal) calc(var(--p)*1%),#D3E0E4 0);display:grid;place-items:center;flex:none}.ring b{width:62px;height:62px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:28px}
+.line{width:100%;margin-bottom:26px}.line text{font-size:12px;fill:var(--mut)}.line .lbl{fill:var(--ink);font-weight:700;font-size:14px}.line .gr{stroke:#D3E0E4}.line polyline{fill:none;stroke:var(--teal);stroke-width:2;stroke-linejoin:round}.line .d{fill:var(--teal);stroke:var(--bg);stroke-width:2}.pt:hover .d{r:7px}
+.doc{max-width:680px}.doc h2{margin:26px 0 6px}.doc p,.doc ol{margin-top:6px}.doc h1{margin-bottom:12px}.doc input{border:1px solid #C5D5D9;border-radius:9px;padding:7px 12px;background:#fff;user-select:text;-webkit-user-select:text}kbd{font:600 13px "Avenir Next",sans-serif;background:#fff;border:1px solid #C5D5D9;border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+#toasts{position:fixed;top:72px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:20;justify-items:center;pointer-events:none}.toast{background:var(--ink);color:#fff;border-radius:10px;padding:10px 18px;font-size:14px;box-shadow:0 6px 22px #0f2d3640;animation:pop .25s;transition:opacity .35s}.toast b{display:block}.toast.out{opacity:0}.toast.level b,.toast.task b{color:#F6CF6A}.toast.warn{background:var(--e)}
+@media(max-width:1180px){.rc{width:43px}.bb{width:63px;font-size:11px}.devs{max-width:none;flex-basis:100%;order:-1}.dock{gap:9px;padding:10px;flex-wrap:wrap}.dock .btn.big{min-width:92px;padding:0 12px}.game{grid-template-columns:minmax(0,1fr) 316px}.cols{gap:28px;grid-template-columns:minmax(0,1fr) 300px}.setup{padding:24px}.cols3{gap:26px}.ps{gap:10px}}
+@media(max-width:900px){.cols,.rv,.cols3{grid-template-columns:1fr}.game{grid-template-columns:1fr;height:auto;overflow:auto}.sea{height:88vh}.dock{flex-wrap:wrap}.nav{gap:10px;padding:0 12px;overflow-x:auto}.lvhead{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><div id="app"></div><div id="toasts" aria-live="polite"></div>
+<script>
+/* Hexstead rules engine. Pure state + actions, no DOM. State is plain JSON. */
+(function (root) {
+'use strict';
+const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
+const COST = { road: [1,1,0,0,0], settle: [1,1,1,1,0], city: [0,0,0,2,3], dev: [0,0,1,1,1] };
+const DEV = ['knight', 'vp', 'roads', 'plenty', 'monopoly'];
+const PIPS = [0,0,1,2,3,4,5,0,5,4,3,2,1];
+
+/* ---------- topology (never changes) ---------- */
+const T = (function () {
+  const S3 = Math.sqrt(3), hexes = [], verts = [], edges = [], vk = {}, ek = {};
+  for (let r = -2; r <= 2; r++) for (let q = -2; q <= 2; q++) {
+    if (Math.abs(q + r) > 2) continue;
+    hexes.push({ q, r, x: S3 * (q + r / 2), y: 1.5 * r, v: [], e: [], nb: [] });
+  }
+  hexes.forEach((h, hi) => {
+    for (let k = 0; k < 6; k++) {
+      const a = Math.PI / 180 * (60 * k - 90), x = h.x + Math.cos(a), y = h.y + Math.sin(a);
+      const key = Math.round(x * 100) + ',' + Math.round(y * 100);
+      if (!(key in vk)) { vk[key] = verts.length; verts.push({ x, y, h: [], e: [], n: [] }); }
+      h.v.push(vk[key]); verts[vk[key]].h.push(hi);
+    }
+    for (let k = 0; k < 6; k++) {
+      const a = h.v[k], b = h.v[(k + 1) % 6], key = Math.min(a, b) + '-' + Math.max(a, b);
+      if (!(key in ek)) {
+        ek[key] = edges.length;
+        edges.push({ a: Math.min(a, b), b: Math.max(a, b), h: [] });
+        verts[a].e.push(ek[key]); verts[b].e.push(ek[key]);
+        verts[a].n.push(b); verts[b].n.push(a);
+      }
+      h.e.push(ek[key]); edges[ek[key]].h.push(hi);
+    }
+  });
+  edges.forEach(e => { e.x = (verts[e.a].x + verts[e.b].x) / 2; e.y = (verts[e.a].y + verts[e.b].y) / 2;
+    if (e.h.length === 2) { hexes[e.h[0]].nb.push(e.h[1]); hexes[e.h[1]].nb.push(e.h[0]); } });
+  const coast = edges.map((e, i) => i).filter(i => edges[i].h.length === 1)
+    .sort((i, j) => Math.atan2(edges[i].y, edges[i].x) - Math.atan2(edges[j].y, edges[j].x));
+  return { hexes, verts, edges, coast };
+})();
+
+/* ---------- random ---------- */
+function rnd(s) {
+  s.rng = (s.rng + 0x6D2B79F5) | 0;
+  let t = Math.imul(s.rng ^ (s.rng >>> 15), 1 | s.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function shuffle(s, a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+const sum = a => { let t = 0; for (let i = 0; i < a.length; i++) t += a[i]; return t; };
+
+/* ---------- setup ---------- */
+function makeBoard(s, balanced) {
+  const land = [0,0,0,0,3,3,3,3,2,2,2,2,1,1,1,4,4,4,-1];
+  const nums = [2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12];
+  for (let tries = 0; ; tries++) {
+    const L = shuffle(s, land.slice()), N = shuffle(s, nums.slice());
+    let k = 0;
+    const hex = L.map(t => ({ t, n: t < 0 ? 0 : N[k++] }));
+    let ok = true;
+    const red = n => n === 6 || n === 8;
+    for (let i = 0; i < 19 && ok; i++) for (const j of T.hexes[i].nb) {
+      if (j < i) continue;
+      if (red(hex[i].n) && red(hex[j].n)) { ok = false; break; }
+      if (balanced && hex[i].n && hex[i].n === hex[j].n) { ok = false; break; }
+    }
+    if (ok && balanced && tries < 3000) {
+      // no resource gets starved or flooded, no crossing worth more than 12 pips, no big same-terrain clumps
+      const p = [0,0,0,0,0], c = [0,0,0,0,0];
+      hex.forEach(h => { if (h.t >= 0) { p[h.t] += PIPS[h.n]; c[h.t]++; } });
+      for (let r = 0; r < 5 && ok; r++) { const avg = p[r] / c[r]; if (avg < 2.3 || avg > 4) ok = false; }
+      for (let v = 0; v < 54 && ok; v++) if (sum(T.verts[v].h.map(h => PIPS[hex[h].n])) > 12) ok = false;
+      for (let i = 0; i < 19 && ok; i++) if (T.hexes[i].nb.filter(j => hex[j].t === hex[i].t).length > 1) ok = false;
+    }
+    if (ok) { s.hex = hex; break; }
+  }
+  const types = shuffle(s, [-1,-1,-1,-1,0,1,2,3,4]), gaps = [3,4,3,3,4,3,3,4,3];
+  let at = Math.floor(rnd(s) * 30);
+  s.ports = []; s.vport = new Array(54).fill(null);
+  types.forEach((t, i) => {
+    const e = T.coast[at % 30]; s.ports.push({ e, t });
+    s.vport[T.edges[e].a] = t; s.vport[T.edges[e].b] = t;
+    at += gaps[i];
+  });
+  s.robber = s.hex.findIndex(h => h.t < 0);
+}
+
+function newGame(o) {
+  const s = { v: 1, seed: o.seed | 0, rng: o.seed | 0, n: o.players.length, target: o.target || 10, diceMode: o.dice || 'random', bag: [] };
+  makeBoard(s, o.map === 'balanced');
+  s.vo = new Array(54).fill(-1); s.vc = new Array(54).fill(0); s.eo = new Array(72).fill(-1);
+  s.bank = [19,19,19,19,19];
+  s.deck = shuffle(s, [].concat(new Array(14).fill(0), new Array(5).fill(1), [2,2,3,3,4,4]));
+  s.p = o.players.map(p => ({ name: p.name, bot: p.bot == null ? null : p.bot, res: [0,0,0,0,0], dev: [0,0,0,0,0], fresh: [0,0,0,0,0],
+    knights: 0, rl: 15, sl: 5, cl: 4, len: 0, got: [0,0,0,0,0], exp: 0, act: 0, blocked: 0, stolen: 0, lost: 0 }));
+  const first = o.first == null ? Math.floor(rnd(s) * s.n) : o.first, ord = [];
+  for (let i = 0; i < s.n; i++) ord.push((first + i) % s.n);
+  s.order = ord.concat(ord.slice().reverse()); s.oi = 0; s.cur = s.order[0];
+  s.phase = 'setupV'; s.lastV = -1; s.turn = 0; s.rolled = false; s.played = false; s.free = 0;
+  s.lr = -1; s.la = -1; s.need = new Array(s.n).fill(0); s.dice = null; s.hist = new Array(13).fill(0); s.winner = -1;
+  return s;
+}
+
+/* ---------- queries ---------- */
+function openSpot(s, v) {
+  if (s.vo[v] >= 0) return false;
+  const n = T.verts[v].n;
+  for (let i = 0; i < n.length; i++) if (s.vo[n[i]] >= 0) return false;
+  return true;
+}
+function touches(s, p, v) { const e = T.verts[v].e; for (let i = 0; i < e.length; i++) if (s.eo[e[i]] === p) return true; return false; }
+function canRoad(s, p, e) {
+  if (s.eo[e] >= 0) return false;
+  const E = T.edges[e];
+  for (const v of [E.a, E.b]) {
+    if (s.vo[v] === p) return true;
+    if (s.vo[v] < 0 && touches(s, p, v)) return true;
+  }
+  return false;
+}
+function settleSpots(s, p) {
+  const out = [];
+  for (let v = 0; v < 54; v++) if (openSpot(s, v) && (s.phase === 'setupV' || touches(s, p, v))) out.push(v);
+  return out;
+}
+function roadSpots(s, p) {
+  const out = [];
+  if (s.phase === 'setupE') return T.verts[s.lastV].e.filter(e => s.eo[e] < 0);
+  for (let e = 0; e < 72; e++) if (canRoad(s, p, e)) out.push(e);
+  return out;
+}
+function citySpots(s, p) { const o = []; for (let v = 0; v < 54; v++) if (s.vo[v] === p && s.vc[v] === 1) o.push(v); return o; }
+function has(res, cost) { for (let i = 0; i < 5; i++) if (res[i] < cost[i]) return false; return true; }
+function rates(s, p) {
+  const r = [4,4,4,4,4];
+  for (let v = 0; v < 54; v++) if (s.vo[v] === p && s.vport[v] != null) {
+    const t = s.vport[v];
+    if (t < 0) { for (let i = 0; i < 5; i++) if (r[i] > 3) r[i] = 3; } else r[t] = 2;
+  }
+  return r;
+}
+function vp(s, p, open) {
+  let t = 0;
+  for (let v = 0; v < 54; v++) if (s.vo[v] === p) t += s.vc[v];
+  if (s.lr === p) t += 2;
+  if (s.la === p) t += 2;
+  return open ? t : t + s.p[p].dev[1] + s.p[p].fresh[1];
+}
+function roadLen(s, p) {
+  const mine = [];
+  for (let e = 0; e < 72; e++) if (s.eo[e] === p) mine.push(e);
+  if (!mine.length) return 0;
+  const used = new Set(); let best = 0;
+  const go = (v, len) => {
+    if (len > best) best = len;
+    if (len && s.vo[v] >= 0 && s.vo[v] !== p) return;
+    const es = T.verts[v].e;
+    for (let i = 0; i < es.length; i++) { const e = es[i];
+      if (s.eo[e] !== p || used.has(e)) continue;
+      used.add(e); const E = T.edges[e]; go(E.a === v ? E.b : E.a, len + 1); used.delete(e);
+    }
+  };
+  const vs = new Set(); mine.forEach(e => { vs.add(T.edges[e].a); vs.add(T.edges[e].b); });
+  vs.forEach(v => go(v, 0));
+  return best;
+}
+function robTargets(s, h, me) {
+  const o = [];
+  T.hexes[h].v.forEach(v => { const q = s.vo[v]; if (q >= 0 && q !== me && sum(s.p[q].res) > 0 && !o.includes(q)) o.push(q); });
+  return o;
+}
+
+/* ---------- mutation ---------- */
+function give(s, p, r, n) { n = Math.min(n, s.bank[r]); s.bank[r] -= n; s.p[p].res[r] += n; return n; }
+function pay(s, p, cost) { for (let r = 0; r < 5; r++) { s.p[p].res[r] -= cost[r]; s.bank[r] += cost[r]; } }
+function updateRoads(s, ev) {
+  let best = 0;
+  s.p.forEach((q, i) => { q.len = roadLen(s, i); if (q.len > best) best = q.len; });
+  const old = s.lr;
+  if (best < 5) s.lr = -1;
+  else if (old < 0 || s.p[old].len < best) {
+    const top = s.p.map((q, i) => i).filter(i => s.p[i].len === best);
+    s.lr = top.length === 1 ? top[0] : -1;
+  }
+  if (s.lr !== old) ev.push({ e: 'longest', p: s.lr, from: old });
+}
+function rollDice(s) {
+  if (s.diceMode === 'balanced') {
+    if (s.bag.length < 6) { s.bag = []; for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) s.bag.push([a, b]); shuffle(s, s.bag); }
+    return s.bag.pop();
+  }
+  return [1 + Math.floor(rnd(s) * 6), 1 + Math.floor(rnd(s) * 6)];
+}
+function produce(s, n, ev) {
+  const want = s.p.map(() => [0,0,0,0,0]);
+  for (let h = 0; h < 19; h++) {
+    if (s.hex[h].n !== n) continue;
+    T.hexes[h].v.forEach(v => { const o = s.vo[v]; if (o < 0) return;
+      if (s.robber === h) s.p[o].blocked += s.vc[v]; else want[o][s.hex[h].t] += s.vc[v]; });
+  }
+  for (let r = 0; r < 5; r++) {
+    const tot = want.reduce((a, w) => a + w[r], 0);
+    if (tot > s.bank[r]) { const who = want.filter(w => w[r] > 0); if (who.length > 1) want.forEach(w => { w[r] = 0; }); }
+  }
+  want.forEach((w, p) => { const got = w.map((k, r) => k ? give(s, p, r, k) : 0);
+    if (sum(got)) { got.forEach((k, r) => { s.p[p].got[r] += k; }); s.p[p].act += sum(got); ev.push({ e: 'gain', p, res: got }); } });
+}
+function expected(s, p) {
+  let t = 0;
+  for (let h = 0; h < 19; h++) { const H = s.hex[h]; if (H.t >= 0) T.hexes[h].v.forEach(v => { if (s.vo[v] === p) t += PIPS[H.n] * s.vc[v]; }); }
+  return t / 36;
+}
+function afterRobber(s) { s.phase = s.rolled ? 'main' : 'roll'; }
+function checkFree(s) { if (s.free > 0 && (!s.p[s.cur].rl || !roadSpots(s, s.cur).length)) s.free = 0; }
+
+function act(s, a) {
+  const ev = [], bad = err => ({ ok: false, err, ev }), P = s.p[s.cur], me = s.cur;
+  if (s.phase === 'over') return bad('The game is over.');
+  switch (a.t) {
+    case 'settle':
+      if (s.phase === 'setupV') {
+        if (!openSpot(s, a.v)) return bad('Settlements need two edges of distance.');
+        s.vo[a.v] = me; s.vc[a.v] = 1; P.sl--; s.lastV = a.v; s.phase = 'setupE';
+        ev.push({ e: 'settle', p: me, v: a.v });
+        if (s.oi >= s.n) { const g = [0,0,0,0,0]; T.verts[a.v].h.forEach(h => { const t = s.hex[h].t; if (t >= 0) g[t] += give(s, me, t, 1); }); ev.push({ e: 'gain', p: me, res: g, start: true }); }
+        break;
+      }
+      if (s.phase !== 'main' || s.free) return bad('You can’t build a settlement right now.');
+      if (!P.sl) return bad('No settlements left. Upgrade one to a city first.');
+      if (!has(P.res, COST.settle)) return bad('Not enough resources for a settlement.');
+      if (!openSpot(s, a.v) || !touches(s, me, a.v)) return bad('You can’t settle there.');
+      pay(s, me, COST.settle); s.vo[a.v] = me; s.vc[a.v] = 1; P.sl--;
+      ev.push({ e: 'settle', p: me, v: a.v }); updateRoads(s, ev); break;
+    case 'road':
+      if (s.phase === 'setupE') {
+        if (s.eo[a.e] >= 0 || !T.verts[s.lastV].e.includes(a.e)) return bad('The road must touch your new settlement.');
+        s.eo[a.e] = me; P.rl--; P.len = 1; ev.push({ e: 'road', p: me, at: a.e });
+        s.oi++;
+        if (s.oi >= s.order.length) { s.phase = 'roll'; s.cur = s.order[0]; s.turn = 1; } else { s.cur = s.order[s.oi]; s.phase = 'setupV'; }
+        break;
+      }
+      if (!s.free && s.phase !== 'main') return bad('You can’t build a road right now.');
+      if (!P.rl) return bad('No roads left.');
+      if (!s.free && !has(P.res, COST.road)) return bad('Not enough resources for a road.');
+      if (!canRoad(s, me, a.e)) return bad('Roads must connect to your network.');
+      if (s.free) s.free--; else pay(s, me, COST.road);
+      s.eo[a.e] = me; P.rl--; ev.push({ e: 'road', p: me, at: a.e }); updateRoads(s, ev); checkFree(s); break;
+    case 'city':
+      if (s.phase !== 'main' || s.free) return bad('You can’t build a city right now.');
+      if (!P.cl) return bad('No cities left.');
+      if (s.vo[a.v] !== me || s.vc[a.v] !== 1) return bad('Pick one of your settlements.');
+      if (!has(P.res, COST.city)) return bad('Not enough resources for a city.');
+      pay(s, me, COST.city); s.vc[a.v] = 2; P.cl--; P.sl++; ev.push({ e: 'city', p: me, v: a.v }); break;
+    case 'roll': {
+      if (s.phase !== 'roll' || s.free) return bad('You can’t roll right now.');
+      s.dice = rollDice(s); s.rolled = true;
+      const n = s.dice[0] + s.dice[1]; s.hist[n]++;
+      s.p.forEach((q, i) => { q.exp += expected(s, i); });
+      ev.push({ e: 'roll', p: me, d: s.dice.slice(), n });
+      if (n === 7) {
+        s.p.forEach((q, i) => { const k = sum(q.res); s.need[i] = k > 7 ? Math.floor(k / 2) : 0; });
+        s.phase = s.need.some(x => x) ? 'discard' : 'robber';
+      } else { produce(s, n, ev); s.phase = 'main'; }
+      break;
+    }
+    case 'discard': {
+      if (s.phase !== 'discard' || !s.need[a.p]) return bad('Nothing to discard.');
+      if (sum(a.res) !== s.need[a.p] || a.res.some(x => x < 0) || !has(s.p[a.p].res, a.res)) return bad('Discard exactly ' + s.need[a.p] + ' cards.');
+      pay(s, a.p, a.res); s.need[a.p] = 0; s.p[a.p].lost += sum(a.res); ev.push({ e: 'discard', p: a.p, res: a.res });
+      if (!s.need.some(x => x)) s.phase = 'robber';
+      break;
+    }
+    case 'robber': {
+      if (s.phase !== 'robber') return bad('You can’t move the robber right now.');
+      if (a.h === s.robber || !s.hex[a.h]) return bad('The robber must move to a different hex.');
+      const tg = robTargets(s, a.h, me);
+      const who = tg.length ? (a.who != null && a.who >= 0 ? a.who : tg[0]) : -1;
+      if (tg.length && !tg.includes(who)) return bad('Pick a player next to that hex.');
+      s.robber = a.h; let r = -1;
+      if (who >= 0) {
+        let k = Math.floor(rnd(s) * sum(s.p[who].res));
+        for (r = 0; r < 5; r++) { k -= s.p[who].res[r]; if (k < 0) break; }
+        s.p[who].res[r]--; P.res[r]++; P.stolen++; s.p[who].lost++;
+      }
+      ev.push({ e: 'robber', p: me, h: a.h, who, r }); afterRobber(s); break;
+    }
+    case 'dev': {
+      if (s.phase !== 'main' || s.free) return bad('You can’t buy a card right now.');
+      if (!s.deck.length) return bad('The deck is empty.');
+      if (!has(P.res, COST.dev)) return bad('Not enough resources for a card.');
+      pay(s, me, COST.dev); const c = s.deck.pop(); P.fresh[c]++; ev.push({ e: 'dev', p: me, c }); break;
+    }
+    case 'knight': case 'roads': case 'plenty': case 'monopoly': {
+      const c = DEV.indexOf(a.t);
+      if ((s.phase !== 'main' && s.phase !== 'roll') || s.free) return bad('You can’t play a card right now.');
+      if (s.played) return bad('Only one card per turn.');
+      if (!P.dev[c]) return bad(P.fresh[c] ? 'A card can’t be played the turn you buy it.' : 'You don’t have that card.');
+      if (a.t === 'roads' && (!P.rl || !roadSpots(s, me).length)) return bad('No place to build a road.');
+      if (a.t === 'plenty' && (a.res.some(x => x < 0) || sum(a.res) !== 2)) return bad('Pick two resources.');
+      P.dev[c]--; s.played = true; ev.push({ e: a.t, p: me, r: a.r, res: a.res });
+      if (a.t === 'knight') {
+        P.knights++;
+        if (P.knights >= 3 && s.la !== me && (s.la < 0 || P.knights > s.p[s.la].knights)) { ev.push({ e: 'army', p: me, from: s.la }); s.la = me; }
+        s.phase = 'robber';
+      } else if (a.t === 'roads') { s.free = Math.min(2, P.rl); checkFree(s); }
+      else if (a.t === 'plenty') a.res.forEach((k, r) => { if (k) give(s, me, r, k); });
+      else { let t = 0; s.p.forEach((q, i) => { if (i !== me) { t += q.res[a.r]; q.lost += q.res[a.r]; q.res[a.r] = 0; } }); P.res[a.r] += t; ev[ev.length - 1].n = t; }
+      break;
+    }
+    case 'bank': {
+      if (s.phase !== 'main' || s.free) return bad('You can’t trade right now.');
+      const k = rates(s, me)[a.give];
+      if (a.give === a.get || P.res[a.give] < k) return bad('You need ' + k + ' ' + RES[a.give] + '.');
+      if (!s.bank[a.get]) return bad('The bank is out of ' + RES[a.get] + '.');
+      P.res[a.give] -= k; s.bank[a.give] += k; give(s, me, a.get, 1); ev.push({ e: 'bank', p: me, give: a.give, get: a.get, k }); break;
+    }
+    case 'trade': // current player gives a.give to a.to and receives a.get
+      if (s.phase !== 'main' || s.free) return bad('You can’t trade right now.');
+      if (a.to === me || !sum(a.give) || !sum(a.get)) return bad('Both sides have to give something.');
+      if (!has(P.res, a.give) || !has(s.p[a.to].res, a.get)) return bad('Someone is missing those cards.');
+      for (let r = 0; r < 5; r++) { const d = a.get[r] - a.give[r]; P.res[r] += d; s.p[a.to].res[r] -= d; }
+      ev.push({ e: 'trade', p: me, to: a.to, give: a.give, get: a.get }); break;
+    case 'end':
+      if (s.phase !== 'main') return bad('Finish what you’re doing first.');
+      s.free = 0;
+      for (let i = 0; i < 5; i++) { P.dev[i] += P.fresh[i]; P.fresh[i] = 0; }
+      s.cur = (s.cur + 1) % s.n; s.turn++; s.rolled = false; s.played = false; s.phase = 'roll'; s.dice = null;
+      ev.push({ e: 'turn', p: s.cur }); break;
+    default: return bad('Unknown action ' + a.t);
+  }
+  if (s.phase !== 'setupV' && s.phase !== 'setupE' && vp(s, s.cur) >= s.target) { s.winner = s.cur; s.phase = 'over'; ev.push({ e: 'win', p: s.cur }); }
+  return { ok: true, ev };
+}
+const clone = s => JSON.parse(JSON.stringify(s));
+
+root.HX = { RES, COST, DEV, PIPS, T, rnd, shuffle, sum, newGame, act, clone, openSpot, touches, canRoad, settleSpots, roadSpots, citySpots, has, rates, vp, roadLen, robTargets, expected };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script><script>
+/* Hexstead strategy brain: position evaluation shared by the bots and the coach. */
+(function (root) {
+'use strict';
+const X = root.HX, T = X.T, PIPS = X.PIPS, COST = X.COST, sum = X.sum, has = X.has;
+
+/* Weights. Tuned by self-play (tools/sim.js). Unit of placement scores: "pips of production". */
+const W = {
+  base: [1.0, 1.0, 0.85, 1.15, 1.1],
+  scar: 0.35,        // how much board scarcity shifts a resource's worth
+  fresh: 1.3,        // first source of a resource
+  sat: 0.07,         // worth lost per pip already owned of that resource
+  dupe: 0.35,        // same number again
+  port3: 0.8, port2: 0.16, port2min: 0.3,
+  room: 0.12,        // best follow-up spot
+  combo: 0.8,        // wood+brick or wheat+ore completed
+  prodVP: 0.15,      // VP worth of one pip at the start of the game
+  etaC: 1.0,
+  devV: 0.9, armyV: 1.0, longV: 1.5, risk: 0.6, urgency: 1.0
+};
+
+/* ---------- basics ---------- */
+function pipsOf(s, p) { // production pips by resource
+  const o = [0,0,0,0,0];
+  for (let h = 0; h < 19; h++) { const H = s.hex[h]; if (H.t < 0) continue; const vs = T.hexes[h].v;
+    for (let k = 0; k < 6; k++) if (s.vo[vs[k]] === p) o[H.t] += PIPS[H.n] * s.vc[vs[k]]; }
+  return o;
+}
+function liveRate(s, p) { // cards per roll, robbed hex mostly discounted
+  const o = [0,0,0,0,0];
+  for (let h = 0; h < 19; h++) { const H = s.hex[h]; if (H.t < 0) continue; const vs = T.hexes[h].v, f = (h === s.robber ? 0.4 : 1) / 36;
+    for (let k = 0; k < 6; k++) if (s.vo[vs[k]] === p) o[H.t] += PIPS[H.n] * s.vc[vs[k]] * f; }
+  return o;
+}
+function boardPips(s) { const o = [0,0,0,0,0]; s.hex.forEach(h => { if (h.t >= 0) o[h.t] += PIPS[h.n]; }); return o; }
+function resWorth(s) {
+  const key = W.scar + '|' + W.base.join();
+  if (s._rw && s._rwk === key) return s._rw;
+  const b = boardPips(s), avg = [13, 9.7, 13, 13, 9.7]; // typical board
+  const w = b.map((x, r) => W.base[r] * (1 + W.scar * Math.max(-0.6, Math.min(0.8, avg[r] / Math.max(3, x) - 1))));
+  Object.defineProperty(s, '_rw', { value: w, enumerable: false, configurable: true });
+  Object.defineProperty(s, '_rwk', { value: key, enumerable: false, configurable: true });
+  return w;
+}
+function numbersOf(s, p) {
+  const o = new Array(13).fill(0);
+  for (let v = 0; v < 54; v++) if (s.vo[v] === p) T.verts[v].h.forEach(h => { if (s.hex[h].n) o[s.hex[h].n]++; });
+  return o;
+}
+
+/* ---------- worth of a crossing for a player, split into explainable parts ---------- */
+function place(s, p, v, ctx, shallow) {
+  const w = resWorth(s), own = ctx ? ctx.own : pipsOf(s, p), nums = ctx ? ctx.nums : numbersOf(s, p);
+  const add = [0,0,0,0,0], seen = {};
+  let prod = 0, raw = 0, dupe = 0;
+  const hs = T.verts[v].h;
+  for (let i = 0; i < hs.length; i++) {
+    const H = s.hex[hs[i]]; if (H.t < 0) continue;
+    const k = PIPS[H.n]; raw += k; add[H.t] += k;
+    prod += k * w[H.t] * Math.max(0.55, 1 - W.sat * own[H.t]);
+    if (nums[H.n] || seen[H.n]) dupe -= W.dupe * (k / 3);
+    seen[H.n] = 1;
+  }
+  let variety = 0, combo = 0;
+  for (let r = 0; r < 5; r++) if (add[r] && !own[r]) variety += W.fresh * Math.min(1, 0.4 + add[r] / 5) * w[r];
+  const h2 = r => own[r] > 0 || add[r] > 0, h1 = r => own[r] > 0;
+  if (h2(0) && h2(1) && !(h1(0) && h1(1))) combo += W.combo;
+  if (h2(3) && h2(4) && !(h1(3) && h1(4))) combo += W.combo;
+  let port = 0; const pt = s.vport[v];
+  if (pt != null) port = pt < 0 ? W.port3 : W.port2min + W.port2 * (own[pt] + add[pt]);
+  let room = 0;
+  if (!shallow) {
+    let best = 0; const n1 = T.verts[v].n;
+    for (let i = 0; i < n1.length; i++) { const u = n1[i]; if (s.vo[u] >= 0) continue; const n2 = T.verts[u].n;
+      for (let j = 0; j < n2.length; j++) { const x = n2[j]; if (x === v || !X.openSpot(s, x)) continue;
+        const q = place(s, p, x, { own, nums }, true).score; if (q > best) best = q; } }
+    room = W.room * best;
+  }
+  return { v, score: prod + variety + combo + dupe + port + room, raw, add, parts: { prod, variety, combo, dupe, port, room } };
+}
+function rankPlaces(s, p, spots) {
+  const ctx = { own: pipsOf(s, p), nums: numbersOf(s, p) };
+  return spots.map(v => place(s, p, v, ctx)).sort((a, b) => b.score - a.score);
+}
+
+/* ---------- distances over the road network ---------- */
+function reach(s, p) { // roads needed to reach each crossing + how to get there
+  const d = new Array(54).fill(99), from = new Array(54).fill(-1), q = [];
+  for (let v = 0; v < 54; v++) if (s.vo[v] === p || (X.touches(s, p, v))) { d[v] = 0; if (s.vo[v] < 0 || s.vo[v] === p) q.push(v); }
+  for (let i = 0; i < q.length; i++) {
+    const v = q[i], es = T.verts[v].e;
+    for (let j = 0; j < es.length; j++) { const e = es[j]; if (s.eo[e] >= 0) continue;
+      const E = T.edges[e], u = E.a === v ? E.b : E.a;
+      if (d[u] > d[v] + 1) { d[u] = d[v] + 1; from[u] = e; if (s.vo[u] < 0) q.push(u); } }
+  }
+  return { d, from };
+}
+function pathTo(rc, v) {
+  const path = []; let g = 0;
+  while (rc.d[v] > 0 && rc.from[v] >= 0 && g++ < 20) { const e = rc.from[v]; path.push(e); const E = T.edges[e]; v = E.a === v ? E.b : E.a; }
+  return path.reverse();
+}
+
+/* ---------- time to afford: in the player's own turns ---------- */
+function eta(hand, rate, cost, trade, n) {
+  const need0 = coverable(hand, cost, trade);
+  if (need0) return 0;
+  const f = t => { let def = 0, sur = 0;
+    for (let r = 0; r < 5; r++) { const h = hand[r] + rate[r] * n * t - cost[r];
+      if (h < 0) def -= h; else sur += h / (trade[r] + 0.3); }
+    return sur - def; };
+  let lo = 0, hi = 30; if (f(hi) < 0) return 30;
+  for (let i = 0; i < 10; i++) { const m = (lo + hi) / 2; if (f(m) >= 0) hi = m; else lo = m; }
+  return Math.max(0.4, hi);
+}
+function coverable(hand, cost, trade) {
+  let def = 0, sur = 0;
+  for (let r = 0; r < 5; r++) { const h = hand[r] - cost[r]; if (h < 0) def -= h; else sur += Math.floor(h / trade[r]); }
+  return sur >= def;
+}
+
+/* ---------- goals ---------- */
+/* ---------- races for a crossing ---------- */
+const spotCost = d => [1 + d, 1 + d, 1, 1, 0];
+function rivalHand(s, q) { // only public information: card count and production
+  const rate = liveRate(s, q), n = sum(s.p[q].res), t = sum(rate) || 1;
+  return { hand: rate.map(x => n * x / t), rate, trade: X.rates(s, q) };
+}
+/* Chance that a rival gets v first. Distance alone, or also who can pay sooner when `mine` (turns) and `foes` are given. */
+function contest(s, p, v, d, reaches, mine, foes) {
+  let risk = 0;
+  for (let q = 0; q < s.n; q++) { if (q === p || !s.p[q].sl) continue; const od = reaches[q].d[v]; if (od > 4 || od > s.p[q].rl) continue;
+    let r = od < d ? 0.6 : od === d ? (d === 0 ? 0.35 : 0.42) : od === d + 1 ? 0.22 : 0.06;
+    if (foes) { const f = foes[q] || (foes[q] = rivalHand(s, q)); const lead = eta(f.hand, f.rate, spotCost(od), f.trade, s.n) - mine;
+      r *= Math.max(0.35, Math.min(1.4, 2 / (1 + Math.exp(lead)))); }
+    risk = 1 - (1 - risk) * (1 - Math.min(0.92, r)); }
+  return risk;
+}
+function roadsNow(s, p, hand, trade) { // how many roads (at most 2) p can put down this very turn
+  if (s.cur !== p || (s.phase !== 'main' && s.phase !== 'roll')) return 0;
+  const free = s.free || 0; let k = Math.min(free, 2);
+  while (k < 2 && coverable(hand, [k - free + 1, k - free + 1, 0, 0, 0], trade)) k++;
+  return Math.min(k, s.p[p].rl);
+}
+/* The race for v as it would look with these roads of p on the board. */
+function afterRoads(s, p, v, edges, ctx) {
+  ctx = ctx || { hand: s.p[p].res, rate: liveRate(s, p), trade: X.rates(s, p), foes: {} };
+  const pay = Math.max(0, edges.length - (s.free || 0)), hand = ctx.hand.map((x, r) => r < 2 ? x - pay : x);
+  edges.forEach(e => { s.eo[e] = p; });
+  const rcs = s.p.map((q, i) => reach(s, i)), d = rcs[p].d[v], mine = eta(hand, ctx.rate, spotCost(d), ctx.trade, s.n);
+  const risk = contest(s, p, v, d, rcs, mine, ctx.foes);
+  edges.forEach(e => { s.eo[e] = -1; });
+  return { edges, d, risk, turns: mine, dist: rcs.map(r => r.d[v]) };
+}
+/* Can p settle the matter now? Returns the roads that lock rivals out of v, or null. */
+function secure(s, p, v, wait, k, ctx) {
+  const near = e => Math.hypot(T.edges[e].x - T.verts[v].x, T.edges[e].y - T.verts[v].y) < 3.2;
+  const open = () => { const o = []; for (let e = 0; e < 72; e++) if (near(e) && X.canRoad(s, p, e)) o.push(e); return o; };
+  let best = null;
+  const take = c => { if (!best || c.risk < best.risk - 1e-9 || (c.risk < best.risk + 1e-9 && (c.d < best.d || (c.d === best.d && c.edges.length < best.edges.length)))) best = c; };
+  const first = open().map(e => afterRoads(s, p, v, [e], ctx)); first.forEach(take);
+  if (k > 1 && !(best && best.risk < 0.05)) for (const f of first) { const e1 = f.edges[0]; s.eo[e1] = p; const next = open(); s.eo[e1] = -1;
+    for (const e2 of next) take(afterRoads(s, p, v, [e1, e2], ctx)); }
+  if (!best || best.risk > 0.3 || wait - best.risk < 0.2) return null;
+  const rivals = []; for (let q = 0; q < s.n; q++) if (q !== p && s.p[q].sl && ctx.reaches[q].d[v] <= ctx.reaches[p].d[v] + 1) rivals.push(q);
+  return rivals.length ? { edges: best.edges, risk: best.risk, wait, gain: wait - best.risk, d: best.d, turns: best.turns, rivals } : null;
+}
+function leaderVP(s, p) { let m = 0; for (let q = 0; q < s.n; q++) if (q !== p) m = Math.max(m, X.vp(s, q, true)); return m; }
+function goals(s, p, opt) {
+  opt = opt || {};
+  const P = s.p[p], hand = opt.hand || P.res, trade = X.rates(s, p), rate = liveRate(s, p), n = s.n;
+  const mine = X.vp(s, p), left = s.target - mine;
+  const prog = Math.max(mine, leaderVP(s, p)) / s.target;            // 0..1 how late the game is
+  const prodW = W.prodVP * Math.max(0.05, 1 - prog * 1.02);
+  const out = [], push = (g) => {
+    g.eta = eta(hand, rate, g.cost, trade, n);
+    if (g.vpNow >= left) g.value += 6;                                // wins the game
+    if (g.race) g.eta = g.race.turns;
+    g.score = g.value * (1 - (g.riskP || 0) * W.risk * Math.min(1, g.eta / 4 + (g.d ? 0.25 : 0))) / (g.eta + W.etaC);
+    if (g.race) g.score *= 1 + W.urgency * g.race.gain;               // only winnable now, safe spots can wait
+    out.push(g); };
+  const rcs = opt.reaches || s.p.map((q, i) => reach(s, i)), rc = rcs[p];
+  // settlements
+  if (P.sl > 0) {
+    const ctx = { own: pipsOf(s, p), nums: numbersOf(s, p) };
+    const ctx2 = { hand, rate, trade, foes: {}, reaches: rcs }, k = roadsNow(s, p, hand, trade), found = [];
+    for (let v = 0; v < 54; v++) { const d = rc.d[v]; if (d > 4 || d > P.rl || !X.openSpot(s, v)) continue;
+      const pl = place(s, p, v, ctx), mineT = eta(hand, rate, spotCost(d), trade, n);
+      found.push({ kind: 'settle', v, d, cost: spotCost(d), place: pl, wait: contest(s, p, v, d, rcs), riskP: contest(s, p, v, d, rcs, mineT, ctx2.foes), vpNow: d === 0 ? 1 : 0, value: 1 + pl.score * prodW, mineT }); }
+    if (k) found.filter(g => g.wait >= 0.2 && !(g.d === 0 && g.mineT === 0)).sort((a, b) => b.value - a.value).slice(0, 5).forEach(g => {
+      g.race = secure(s, p, g.v, g.wait, k, ctx2);
+      if (g.race) { g.riskP = g.race.risk; const extra = g.race.edges.length - (g.d - g.race.d); if (extra > 0) g.cost = spotCost(g.d + extra); } });
+    found.forEach(push);
+  }
+  // cities
+  if (P.cl > 0) for (const v of X.citySpots(s, p)) {
+    const c = cityWorth(s, p, v); push({ kind: 'city', v, d: 0, cost: COST.city, place: c, vpNow: 1, value: 1 + c.score * prodW }); }
+  // development cards
+  if (s.deck.length) {
+    const cur = s.la >= 0 ? s.p[s.la].knights : 0, mineK = P.knights + P.dev[0] + P.fresh[0];
+    const need = s.la === p ? 99 : Math.max(3, cur + 1) - mineK;
+    let val = W.devV - 0.12 * (P.dev[0] + P.fresh[0] + P.dev[2] + P.dev[3] + P.dev[4]);
+    if (need >= 1 && need <= 3) val += W.armyV * [0, 0.5, 0.28, 0.12][need];
+    if (left <= 2) val += 0.25;
+    push({ kind: 'dev', d: 0, cost: COST.dev, vpNow: 0, value: Math.max(0.15, val), armyNeed: need });
+  }
+  // longest road
+  if (s.lr !== p && P.rl > 0) {
+    const h = s.lr >= 0 ? s.p[s.lr].len : 4, need = Math.max(5, h + 1) - P.len;
+    if (need >= 1 && need <= 3 && need <= P.rl) {
+      const ex = extend(s, p, Math.min(need, 2));
+      if (ex && ex.gain >= Math.min(need, 2)) push({ kind: 'long', e: ex.e, d: need, cost: [need, need, 0, 0, 0], vpNow: need === 1 ? 2 : 0,
+        value: W.longV * (need === 3 ? 0.6 : need === 2 ? 0.85 : 1) + (s.lr >= 0 && X.vp(s, s.lr, true) >= s.target - 3 ? 0.6 : 0) }); }
+  }
+  out.sort((a, b) => b.score - a.score);
+  out.rc = rc; out.rcs = rcs;
+  return out;
+}
+function cityWorth(s, p, v) {
+  const w = resWorth(s), own = pipsOf(s, p), add = [0,0,0,0,0]; let raw = 0, prod = 0, robbed = 0;
+  T.verts[v].h.forEach(h => { const H = s.hex[h]; if (H.t < 0) return; const k = PIPS[H.n]; add[H.t] += k; raw += k;
+    let q = k * w[H.t] * (H.t >= 3 ? 1.12 : 1) * Math.max(0.6, 1 - W.sat * 0.6 * own[H.t]);
+    if (s.robber === h) { q *= 0.75; robbed = k; } prod += q; });
+  return { v, score: prod, raw, add, robbed, parts: { prod } };
+}
+function extend(s, p, depth) { // best way to lengthen the longest path
+  const base = s.p[p].len; let best = null;
+  const go = (d, first) => { for (const e of X.roadSpots(s, p)) {
+    s.eo[e] = p; const L = X.roadLen(s, p) - base;
+    if (!best || L > best.gain) best = { gain: L, e: first == null ? e : first };
+    if (d > 1 && L >= depth - d + 1 && best.gain < depth) go(d - 1, first == null ? e : first);
+    s.eo[e] = -1; if (best.gain >= depth) return; } };
+  const ph = s.phase; s.phase = 'main'; go(depth, null); s.phase = ph;
+  return best;
+}
+
+/* ---------- robber ---------- */
+function threat(s, q) { return 0.5 + X.vp(s, q, true) / s.target * 1.5; }
+function rankRobber(s, p) {
+  const out = [];
+  for (let h = 0; h < 19; h++) { if (h === s.robber) continue;
+    const H = s.hex[h], k = H.t >= 0 ? PIPS[H.n] : 0, w = H.t >= 0 ? resWorth(s)[H.t] : 0;
+    let dmg = 0, self = 0; const hit = {};
+    T.hexes[h].v.forEach(v => { const q = s.vo[v]; if (q < 0) return; const x = k * w * s.vc[v];
+      if (q === p) self += x; else { dmg += x * threat(s, q); hit[q] = (hit[q] || 0) + k * s.vc[v]; } });
+    const tg = X.robTargets(s, h, p);
+    let who = -1, sb = -1;
+    tg.forEach(q => { const c = sum(s.p[q].res), b = (Math.min(c, 5) * 0.12 + 1) * threat(s, q); if (b > sb) { sb = b; who = q; } });
+    out.push({ h, who, score: dmg - self * 1.6 + (who >= 0 ? sb * 1.4 : 0), dmg, self, hit, tg, pips: k });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+/* ---------- opening roads ---------- */
+function rankSetupRoads(s, p) {
+  const v0 = s.lastV, ctx = { own: pipsOf(s, p), nums: numbersOf(s, p) };
+  const open = []; for (let v = 0; v < 54; v++) if (X.openSpot(s, v)) open.push({ v, q: place(s, p, v, ctx, true).score });
+  open.sort((a, b) => b.q - a.q);
+  const coming = s.order.length - s.oi - 1, hot = new Set(open.slice(0, coming).map(o => o.v));
+  return T.verts[v0].e.filter(e => s.eo[e] < 0).map(e => {
+    const E = T.edges[e], u = E.a === v0 ? E.b : E.a; let best = { score: 0, v: -1 };
+    const seen = {};
+    const look = (x, d) => { if (x === v0 || seen[x] || !X.openSpot(s, x)) return; seen[x] = 1;
+      let q = place(s, p, x, ctx, true).score * (d === 1 ? 1 : 0.62);
+      if (hot.has(x)) q *= 0.55;
+      for (let o = 0; o < s.n; o++) if (o !== p) { const near = T.verts[x].n.some(y => X.touches(s, o, y)); if (near) { q *= 0.8; break; } }
+      if (q > best.score) best = { score: q, v: x, hot: hot.has(x), d: d + 1 }; };
+    if (s.vo[u] < 0) T.verts[u].n.forEach(x => { look(x, 1); if (s.vo[x] < 0) T.verts[x].n.forEach(y => { if (y !== u) look(y, 2); }); });
+    return { e, score: best.score, target: best.v, hot: best.hot, d: best.d };
+  }).sort((a, b) => b.score - a.score);
+}
+
+/* ---------- discards ---------- */
+function bestDiscard(s, p, k) {
+  const g = goals(s, p).slice(0, 3), res = s.p[p].res.slice(), out = [0,0,0,0,0], w = resWorth(s), rate = liveRate(s, p);
+  for (let i = 0; i < k; i++) { let br = -1, bv = 1e9;
+    for (let r = 0; r < 5; r++) { if (!res[r]) continue;
+      let keep = 0.15 * w[r] - rate[r] * 0.5 - 0.06 * res[r];
+      g.forEach((q, j) => { if (res[r] <= q.cost[r]) keep += [1, 0.45, 0.25][j]; });
+      if (keep < bv) { bv = keep; br = r; } }
+    res[br]--; out[br]++; }
+  return out;
+}
+
+/* ---------- trades ---------- */
+function best(s, p, hand) { const g = goals(s, p, { hand }); return g.length ? g.slice(0, 3).reduce((a, x, i) => a + x.score * [1, 0.35, 0.15][i], 0) + sum(hand) * 0.004 : 0; }
+function tradeDelta(s, p, give, get) { const a = s.p[p].res, b = a.map((x, r) => x - give[r] + get[r]); return best(s, p, b) - best(s, p, a); }
+function rateTrade(s, p, other, give, get) {
+  const me = tradeDelta(s, p, give, get), them = tradeDelta(s, other, get, give);
+  const t = X.vp(s, other, true), danger = t >= s.target - 2 ? 1.6 : t >= s.target - 3 ? 0.9 : 0.4;
+  return { me, them, net: me - Math.max(0, them) * danger, danger };
+}
+function bestBank(s, p, cost) { // one bank trade that moves toward a cost
+  const P = s.p[p], tr = X.rates(s, p); let give = -1, m = -1, get = -1, gd = 0;
+  for (let r = 0; r < 5; r++) { const d = cost[r] - P.res[r]; if (d > gd && s.bank[r]) { gd = d; get = r; }
+    const sur = P.res[r] - cost[r]; if (sur >= tr[r] && sur / tr[r] > m) { m = sur / tr[r]; give = r; } }
+  return give >= 0 && get >= 0 ? { t: 'bank', give, get } : null;
+}
+
+/* ---------- bots ---------- */
+const LEVELS = [
+  { name: 'Rookie', noise: 0.75, place: 3.0, trade: 0, bank: 0.35, rob: 6, lazy: 0.3 },
+  { name: 'Casual', noise: 0.38, place: 1.5, trade: 0.4, bank: 0.8, rob: 3, lazy: 0.1 },
+  { name: 'Skilled', noise: 0.2, place: 0.9, trade: 0.8, bank: 1, rob: 0.8, lazy: 0 },
+  { name: 'Expert', noise: 0, place: 0, trade: 1, bank: 1, rob: 0, lazy: 0 }
+];
+let R = Math.random;
+const gauss = () => { let u = 0; for (let i = 0; i < 4; i++) u += R(); return (u - 2) * 1.73; };
+const pick = (list, noise) => { if (!noise) return list[0]; let b = null, bs = -1e9; list.forEach(o => { const q = o.score + gauss() * noise; if (q > bs) { bs = q; b = o; } }); return b; };
+
+function wantsTrade(s, p, from, give, get, lv) { // would bot p accept "p gives `give`, receives `get`" from player `from`
+  if (!has(s.p[p].res, give)) return false;
+  const L = LEVELS[lv];
+  if (X.vp(s, from, true) >= s.target - 2 && lv >= 1) return false;
+  if (sum(get) < sum(give) && lv >= 2) { const t = rateTrade(s, p, from, give, get); return t.net > 0.02; }
+  const t = rateTrade(s, p, from, give, get);
+  return t.me + gauss() * L.noise * 0.04 > (lv >= 2 ? 0.012 + Math.max(0, t.them) * t.danger * 0.35 : 0);
+}
+function proposeTrade(s, p, lv, goal) {
+  const P = s.p[p]; let get = -1, gd = 0;
+  for (let r = 0; r < 5; r++) { const d = goal.cost[r] - P.res[r]; if (d > gd) { gd = d; get = r; } }
+  if (get < 0) return null;
+  const opts = [];
+  for (let r = 0; r < 5; r++) { if (r === get) continue; const sur = P.res[r] - goal.cost[r];
+    if (sur >= 1) { opts.push([r, 1, sur]); if (sur >= 3) opts.push([r, 2, sur - 2]); } }
+  opts.sort((a, b) => a[1] - b[1] || b[2] - a[2]);
+  for (const o of opts) { const give = [0,0,0,0,0], g = [0,0,0,0,0]; give[o[0]] = o[1]; g[get] = 1; 
+    if (tradeDelta(s, p, give, g) > 0.01) return { give, get: g }; }
+  return null;
+}
+function useDev(s, p, lv, gs) {
+  const P = s.p[p]; if (s.played || s.free) return null;
+  const top = gs[0];
+  if (P.dev[0]) {
+    const own = T.hexes[s.robber].v.some(v => s.vo[v] === p), cur = s.la >= 0 ? s.p[s.la].knights : 0;
+    const army = s.la !== p && P.knights + 1 >= Math.max(3, cur + 1);
+    if (own || army || P.dev[0] >= 2 || (lv >= 2 && P.knights + P.dev[0] >= Math.max(3, cur + 1) - 1) || R() < (lv >= 2 ? 0.25 : 0.12)) return { t: 'knight' };
+  }
+  if (s.phase !== 'main' || !top) return null;
+  const miss = top.cost.map((c, r) => Math.max(0, c - P.res[r])), m = sum(miss);
+  if (P.dev[3] && m > 0 && m <= 2) { const res = miss.slice(); let k = m; for (const r of [4,3,1,0,2]) while (k < 2 && P.res[r] < 3) { res[r]++; k++; }
+    if (k === 2 && res.every((x, r) => s.bank[r] >= x)) return { t: 'plenty', res }; }
+  if (P.dev[2] && P.rl && ((top.kind === 'settle' && top.d >= 1) || top.kind === 'long' || P.dev[2] > 1)) { if (X.roadSpots(s, p).length) return { t: 'roads' }; }
+  if (P.dev[4]) { let br = -1, bv = 0;
+    for (let r = 0; r < 5; r++) { let c = 0; s.p.forEach((q, i) => { if (i !== p) c += lv >= 3 ? q.res[r] : sum(q.res) / 5; }); const v = c + (miss[r] ? Math.min(c, miss[r]) * 0.8 : 0); if (v > bv) { bv = v; br = r; } }
+    if (bv >= 4 || (m && miss[br] === m && bv >= 3)) return { t: 'monopoly', r: br }; }
+  return null;
+}
+/* Next action for the bot to act. May return {t:'offer'} — the driver resolves it with other players. */
+function decide(s, p, lv, mem) {
+  const L = LEVELS[lv]; mem = mem || {};
+  switch (s.phase) {
+    case 'setupV': return { t: 'settle', v: pick(rankPlaces(s, p, X.settleSpots(s, p)), L.place).v };
+    case 'setupE': return { t: 'road', e: pick(rankSetupRoads(s, p), L.place).e };
+    case 'discard': return { t: 'discard', p, res: lv === 0 ? randomDiscard(s, p) : bestDiscard(s, p, s.need[p]) };
+    case 'robber': { const o = pick(rankRobber(s, p), L.rob); return { t: 'robber', h: o.h, who: o.who }; }
+  }
+  if (s.free) return freeRoad(s, p, L);
+  if (s.phase === 'roll') {
+    if (s.p[p].dev[0] && !s.played) { const own = T.hexes[s.robber].v.some(v => s.vo[v] === p); if (own && lv >= 1) return { t: 'knight' }; }
+    return { t: 'roll' };
+  }
+  const P = s.p[p];
+  let gs = goals(s, p);
+  if (L.noise) { if (!mem.nz || mem.turn !== s.turn) { mem.nz = {}; mem.turn = s.turn; }
+    gs.forEach(g => { const k = g.kind + (g.v == null ? '' : g.v); if (!(k in mem.nz)) mem.nz[k] = Math.max(0.05, 1 + gauss() * L.noise); if (g.value < 5) g.score *= mem.nz[k]; }); gs.sort((a, b) => b.score - a.score); }
+  if (mem.turn2 !== s.turn) { mem.turn2 = s.turn; mem.offers = 0; mem.lazy = R() < L.lazy; }
+  const dv = useDev(s, p, lv, gs); if (dv) return dv;
+  if (!gs.length || mem.lazy) return { t: 'end' };
+  const top = gs[0], tr = X.rates(s, p);
+  // build the top goal, or anything that does not slow it down
+  const over = sum(P.res) > 7;
+  for (let i = 0; i < Math.min(gs.length, 8); i++) { const g = gs[i];
+    if (i > 0 && g.score < top.score * 0.25 && !over) continue;
+    const a = step(s, p, g, gs.rc, tr, L); if (!a) continue;
+    if (i === 0) return a;
+    const after = spend(s, p, a); if (!after) continue;
+    const e2 = eta(after, liveRate(s, p), top.cost, tr, s.n);
+    if (e2 - top.eta < (over ? 1.5 : 0.35) || g.value > 5) return a; }
+  if (L.trade && mem.offers < (lv >= 2 ? 2 : 1) && R() < L.trade) { mem.offers++; const o = proposeTrade(s, p, lv, top); if (o) return { t: 'offer', give: o.give, get: o.get }; }
+  if (over && L.bank === 1) { const b = bestBank(s, p, top.cost); if (b) return b; }
+  return { t: 'end' };
+}
+function spend(s, p, a) { const h = s.p[p].res.slice(); const c = a.t === 'bank' ? null : COST[a.t]; if (!c) { h[a.give] -= X.rates(s, p)[a.give]; h[a.get]++; return h; } return h.map((x, r) => x - c[r]); }
+function step(s, p, g, rc, tr, L) {
+  const P = s.p[p];
+  if (g.race && g.race.gain >= 0.3) { if (has(P.res, COST.road)) return { t: 'road', e: g.race.edges[0] }; if (R() < L.bank) { const b = bestBank(s, p, COST.road); if (b) return b; } }
+  if (g.kind === 'settle' && g.d > 0) { if (has(P.res, COST.road)) return { t: 'road', e: pathTo(rc, g.v)[0] };
+    if (g.eta === 0 && R() < L.bank) return bestBank(s, p, COST.road); return null; }
+  if (g.kind === 'long') { if (has(P.res, COST.road)) return { t: 'road', e: g.e }; if (g.eta === 0 && R() < L.bank) return bestBank(s, p, COST.road); return null; }
+  if (has(P.res, g.cost)) return g.kind === 'dev' ? { t: 'dev' } : { t: g.kind, v: g.v };
+  if (g.eta === 0 && R() < L.bank) return bestBank(s, p, g.cost);
+  return null;
+}
+function freeRoad(s, p, L) {
+  const gs = goals(s, p), rc = gs.rc;
+  for (const g of gs) { if (g.race) return { t: 'road', e: g.race.edges[0] }; if (g.kind === 'long') return { t: 'road', e: g.e }; if (g.kind === 'settle' && g.d > 0) return { t: 'road', e: pathTo(rc, g.v)[0] }; }
+  const ex = extend(s, p, 1); return { t: 'road', e: ex ? ex.e : X.roadSpots(s, p)[0] };
+}
+function randomDiscard(s, p) { const res = s.p[p].res.slice(), o = [0,0,0,0,0]; let k = s.need[p]; while (k) { const r = Math.floor(R() * 5); if (res[r]) { res[r]--; o[r]++; k--; } } return o; }
+function bankPlan(s, p, cost) { return coverable(s.p[p].res, cost, X.rates(s, p)); }
+
+/* Play a full game without UI (tuning, drills). stop(s) may end it early. */
+function autoplay(s, levels, stop, W2) {
+  const mems = s.p.map(() => ({})); let g = 0;
+  while (s.phase !== 'over' && g++ < 6000 && s.turn < 400) {
+    if (stop && stop(s)) break;
+    let p = s.cur; if (s.phase === 'discard') p = s.need.findIndex(x => x > 0);
+    if (W2) Object.assign(W, W2[p]);
+    let a = decide(s, p, levels[p], mems[p]);
+    if (a.t === 'offer') { let done = false;
+      for (let k = 1; k < s.n && !done; k++) { const q = (p + k) % s.n; if (wantsTrade(s, q, p, a.get, a.give, levels[q])) done = X.act(s, { t: 'trade', to: q, give: a.give, get: a.get }).ok; }
+      continue; }
+    const r = X.act(s, a);
+    if (!r.ok) { autoplay.errs = (autoplay.errs || 0) + 1; autoplay.last = r.err + ' ' + JSON.stringify(a) + ' ' + s.phase; if (s.phase === 'main') X.act(s, { t: 'end' }); else break; }
+  }
+  return s;
+}
+root.AI = { W, LEVELS, pipsOf, liveRate, boardPips, resWorth, numbersOf, place, rankPlaces, reach, pathTo, eta, goals, cityWorth, extend, threat, rankRobber, afterRoads,
+  rankSetupRoads, bestDiscard, tradeDelta, rateTrade, bestBank, wantsTrade, proposeTrade, decide, autoplay, bankPlan, contest, setRandom: f => { R = f; } };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script><script>
+/* Hexstead coach: rates a decision before it is applied and explains it in words. Fully local. */
+(function (root) {
+'use strict';
+const X = root.HX, A = root.AI, T = X.T, PIPS = X.PIPS, RES = X.RES, COST = X.COST, sum = X.sum;
+const CATS = { opening: 'Opening', expansion: 'Expansion', cities: 'Cities', bandit: 'Bandit', cards: 'Cards & tempo', trading: 'Trading' };
+const LABELS = [[95, 'Excellent', 'a'], [84, 'Great', 'a'], [68, 'Good', 'b'], [48, 'Okay', 'c'], [28, 'Weak', 'd'], [0, 'Mistake', 'e']];
+const label = q => LABELS.find(l => q >= l[0]);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const list = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const ord = n => n + (['th','st','nd','rd'][(n % 100 >> 3 ^ 1 && n % 10) || 0] || 'th');
+const turns = t => t < 0.05 ? 'affordable now' : t >= 25 ? 'a very long time away' : t < 1.4 ? 'about 1 turn away' : 'about ' + Math.round(t) + ' turns away';
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+function spotName(s, v) {
+  const h = T.verts[v].h.map(i => s.hex[i]).filter(h => h.t >= 0).sort((a, b) => PIPS[b.n] - PIPS[a.n]).map(h => RES[h.t] + ' ' + h.n);
+  return h.length ? h.join(' / ') : 'the wasteland corner';
+}
+const pipsAt = (s, v) => T.verts[v].h.reduce((a, h) => a + PIPS[s.hex[h].n], 0);
+const portName = t => t < 0 ? '3:1 harbor' : '2:1 ' + RES[t] + ' harbor';
+function cards(c) { return list(c.map((n, r) => n ? n + ' ' + RES[r] : '').filter(Boolean)); }
+
+/* score of a pick within a ranked list, 100 = the coach's first choice */
+function inList(c, scores) {
+  const a = scores.slice().sort((x, y) => y - x), b = a[0];
+  if (c >= b - 1e-9) return 100;
+  if (a.length >= 8) { const m = a[Math.floor(a.length / 2)]; return clamp(100 - 82 * (b - c) / Math.max(0.5, b - m), 4, 99); }
+  return clamp(100 * Math.pow(Math.max(0, c) / Math.max(0.01, b), 1.35), 4, 99);
+}
+function make(cat, title, score, o) { score = Math.round(score); const l = label(score); return Object.assign({ cat, title, score, label: l[1], grade: l[2], lines: [], lesson: '', chosen: null, best: null, alts: [] }, o, { lines: (o.lines || []).map(t => t[0].toUpperCase() + t.slice(1)) }); }
+
+const LESSONS = {
+  prod: 'Count the dots first. Every dot is one of the 36 dice combinations, so 12 dots pay out on a third of all rolls.',
+  variety: 'Aim to touch all five resources with your first two settlements. Whatever you lack, you buy at 4:1 or beg for.',
+  combo: 'Pairs win games: wood with brick makes roads, wheat with ore makes cities. Try to own both halves of at least one pair.',
+  dupe: 'Spread your numbers. Three different numbers pay out steadily; the same number twice gives feast or famine, and one bandit stops it all.',
+  port: 'A harbor is only as good as the income feeding it. A 2:1 harbor shines once you own 8 or more dots of its resource.',
+  room: 'Look one step ahead: a settlement with an open, high-dot neighbour spot is worth more than a boxed-in one.',
+  city: 'Upgrade where the dots are. A city doubles that spot, so the best site gains the most, and wheat and ore come back as further cities.',
+  road: 'Every road should have an address. Before you place one, name the crossing it leads to.',
+  bandit: 'Put the bandit where it costs the leader the most dots, and never on your own land if you can help it.',
+  tempo: 'Points and income early beat a perfect hand later. If you can build something that matters, build it.',
+  hand: 'Eight or more cards is a gamble: a 7 comes up on one roll in six, and three opponents roll before you play again.',
+  trade: 'A trade is good when it moves you closer than it moves them. The nearer they are to winning, the less you should help.',
+  lock: 'A spot you can only get by winning a race comes first. Lock it with a road, then collect the safe spots later.',
+  race: 'If a rival can reach a spot as fast as you, treat it as a race: go now, or pick a quieter target.'
+};
+
+/* ---------- placements ---------- */
+function placeCompare(s, p, c, b, second) {
+  const lines = [], w = [], board = A.boardPips(s), own = A.pipsOf(s, p);
+  const good = [];
+  if (c.raw >= 11) good.push(`${c.raw} dots, so it pays on roughly ${Math.round(c.raw / 36 * 100)}% of rolls`);
+  const news = c.add.map((k, r) => k && !own[r] ? RES[r] : '').filter(Boolean);
+  if (second && news.length) good.push(`it adds ${list(news)}, which you had none of`);
+  else if (!second && news.length === 3) good.push('three different resources from one spot');
+  if (c.parts.combo > 0) good.push((c.add[0] || own[0]) && (c.add[1] || own[1]) && !(own[0] && own[1]) ? 'wood and brick together, so you can make your own roads' : 'wheat and ore together, the engine for cities');
+  const rare = board.indexOf(Math.min(...board)); if (c.add[rare] >= 3 && board[rare] <= 9) good.push(`${RES[rare]} is scarce here (only ${board[rare]} dots on the island)`);
+  if (s.vport[c.v] != null) good.push(`it sits on a ${portName(s.vport[c.v])}`);
+  lines.push(`You picked ${spotName(s, c.v)} (${c.raw} dots).` + (good.length ? ' Strong points: ' + good.slice(0, 3).join('; ') + '.' : ''));
+  let lesson = 'prod';
+  if (b.v !== c.v) {
+    const diff = Object.keys(b.parts).map(k => [k, b.parts[k] - c.parts[k]]).filter(x => x[1] > 0.3).sort((x, y) => y[1] - x[1]);
+    const say = { prod: () => b.raw > c.raw ? `it earns ${b.raw} dots instead of ${c.raw}` : 'its resources are worth more on this island',
+      variety: () => { const m = b.add.map((k, r) => k && !own[r] && !c.add[r] ? RES[r] : '').filter(Boolean); return m.length ? `it brings in ${list(m)}` : 'it covers new resources more strongly'; },
+      combo: () => 'it completes a building pair', dupe: () => { const d = dupes(s, p, c.v); return d.length ? `yours repeats the number ${list(d)}` : 'its numbers are better spread'; },
+      port: () => `it includes a ${portName(s.vport[b.v])}`, room: () => 'it has better land left around it' };
+    const why = diff.slice(0, 2).map(x => say[x[0]]());
+    if (diff.length) lesson = diff[0][0];
+    lines.push(`The coach’s pick was ${spotName(s, b.v)}` + (why.length ? `: ${list(why)}.` : ', by a hair.'));
+    const up = Object.keys(c.parts).filter(k => c.parts[k] - b.parts[k] > 0.5);
+    if (up.length && diff.length) { const n = { prod: 'income', variety: 'variety', combo: 'building pairs', dupe: 'number spread', port: 'harbor access', room: 'room to grow' }; lines.push(`Yours is better on ${list(up.map(k => n[k]))}, but not by enough.`); }
+  } else lines.push('Nothing on the board was better.');
+  if (second) { const tot = own.map((k, r) => k + c.add[r]), miss = RES.filter((_, r) => !tot[r]);
+    lines.push(miss.length ? `Your opening now covers ${5 - miss.length} of 5 resources. Still missing: ${list(miss)}.` : 'Your opening now covers all five resources.'); }
+  return { lines, lesson: LESSONS[lesson] };
+}
+function dupes(s, p, v) { const n = A.numbersOf(s, p), seen = {}, o = []; T.verts[v].h.forEach(h => { const k = s.hex[h].n; if (k && (n[k] || seen[k]) && !o.includes(k)) o.push(k); seen[k] = 1; }); return o; }
+const altPlaces = (s, r) => r.slice(0, 3).map(x => ({ v: x.v, name: spotName(s, x.v), note: `${x.raw} dots`, score: x.score }));
+
+function rateOpening(s, p, v) {
+  const r = A.rankPlaces(s, p, X.settleSpots(s, p)), i = r.findIndex(x => x.v === v), second = s.oi >= s.n;
+  const cmp = placeCompare(s, p, r[i], r[0], second);
+  return make('opening', second ? 'Second settlement' : 'First settlement', inList(r[i].score, r.map(x => x.score)),
+    { lines: cmp.lines, lesson: cmp.lesson, chosen: { v }, best: { v: r[0].v }, rank: i + 1, of: r.length, alts: altPlaces(s, r) });
+}
+function rateOpeningRoad(s, p, e) {
+  const r = A.rankSetupRoads(s, p), i = r.findIndex(x => x.e === e), c = r[i], b = r[0];
+  let q = inList(c.score, r.map(x => x.score)); if (i && q < 25) q = 25; const lines = [];
+  if (c.target >= 0) lines.push(`This road heads for ${spotName(s, c.target)} (${pipsAt(s, c.target)} dots), ${plural(c.d - 1, 'more road')} from settling.` + (c.hot ? ' That spot is so good it may be taken before you get there.' : ''));
+  else { lines.push('There is no open spot worth settling in this direction.'); q = Math.min(q, 25); }
+  if (i && b.target >= 0) lines.push(`Better was the road toward ${spotName(s, b.target)} (${pipsAt(s, b.target)} dots).`); else lines.push('That is the best direction from here.');
+  return make('opening', s.oi >= s.n ? 'Second road' : 'First road', q, { lines, lesson: LESSONS.road, chosen: { e, to: c.target }, best: { e: b.e, to: b.target }, rank: i + 1, of: r.length });
+}
+
+/* ---------- mid-game ---------- */
+const foesOf = (s, race) => list(race.rivals.map(q => s.p[q].name));
+const isAre = race => race.rivals.length > 1 ? 'are' : 'is';
+const lockMark = g => ({ e: g.race.edges[0], path: g.race.edges, to: g.v });
+/* The best spot that can be locked in right now, if it is worth more than what p could simply settle. */
+function lockable(gs) {
+  const g = gs.find(x => x.kind === 'settle' && x.race); if (!g) return null;
+  return gs.some(x => x.kind === 'settle' && x !== g && x.d === 0 && x.wait < 0.2 && x.place.score > g.place.score * 1.1) ? null : g;
+}
+function delayOf(s, p, top, cost) { const after = s.p[p].res.map((x, r) => x - cost[r]); if (after.some(x => x < 0)) return 0;
+  return A.eta(after, A.liveRate(s, p), top.cost, X.rates(s, p), s.n) - top.eta; }
+const goalName = (s, g) => g.kind === 'settle' ? `the settlement at ${spotName(s, g.v)}` : g.kind === 'city' ? `the city at ${spotName(s, g.v)}` : g.kind === 'dev' ? 'a charter card' : 'the Long Road';
+const goalMark = (g, rc) => g.kind === 'long' ? { e: g.e } : g.v == null ? null : { v: g.v, path: g.d ? A.pathTo(rc, g.v) : null };
+
+function rateSettle(s, p, v) {
+  const gs = A.goals(s, p), now = gs.filter(g => g.kind === 'settle' && g.d === 0).sort((a, b) => b.place.score - a.place.score), c = now.find(g => g.v === v), b = now[0];
+  let q = inList(c.value, now.map(g => g.value)); q = Math.max(q, 40); const lines = placeCompare(s, p, c.place, b.place, false).lines;
+  if (now.length === 1) lines[1] = 'It was the only spot you could settle right now, and a new settlement is a point plus income.';
+  const top = gs.find(g => g.kind !== 'settle' || g.v !== v); 
+  if (top && top.eta > 0 && top.score > c.score * 1.3) { const d = delayOf(s, p, top, COST.settle); if (d > 1.5) { lines.push(`It does push back ${goalName(s, top)} by about ${Math.round(d)} turns.`); q -= Math.min(15, d * 4); } }
+  let lesson = c.v === b.v ? LESSONS.tempo : LESSONS.prod, best = { v: b.v };
+  const miss = lockable(gs);
+  if (c.v !== b.v && c.wait - b.wait > 0.15 && c.value >= b.value * 0.75) { q = Math.max(q, 92); best = { v }; lesson = LESSONS.lock;
+    lines.splice(1, lines.length - 1, `Right order: a rival could have taken this spot. ${spotName(s, b.v)} is safer and can wait.`); }
+  else if (miss && miss.v !== v && (c.wait < 0.2 ? miss.place.score > c.place.score * 1.05 : miss.wait - c.wait >= 0.1 && miss.place.score > c.place.score * 1.15) && !A.bankPlan(s, p, COST.settle.map((x, r) => x + (r < 2 ? miss.race.edges.length : 0)))) {
+    q = Math.min(q, 55); best = lockMark(miss); lesson = LESSONS.lock;
+    lines.push(`${foesOf(s, miss.race)} ${isAre(miss.race)} racing you for ${spotName(s, miss.v)}, which is better. A road there would have locked it in. ${c.wait < 0.2 ? 'This spot was safe and could have waited.' : 'This spot was less urgent.'}`); }
+  else if (c.wait > 0.3) lines.push('Good timing: a rival was close enough to take this spot.');
+  return make('expansion', 'Settlement', q, { lines, lesson, chosen: { v }, best, rank: now.indexOf(c) + 1, of: now.length, alts: altPlaces(s, now.map(g => g.place)) });
+}
+function rateCity(s, p, v) {
+  const r = A.goals(s, p).filter(g => g.kind === 'city').sort((a, b) => b.place.score - a.place.score), i = r.findIndex(g => g.v === v), c = r[i].place, b = r[0].place;
+  let q = r.length === 1 ? 100 : inList(c.score, r.map(g => g.place.score)); q = Math.max(q, 35);
+  const lines = [`You doubled ${spotName(s, v)}: +${c.raw} dots, about ${(c.raw / 36 * s.n).toFixed(1)} extra cards per round.`];
+  if (r.length === 1) lines.push('It was your only settlement to upgrade.');
+  else if (!i) lines.push(`That is the best of your ${r.length} settlements to upgrade.`);
+  else { const why = []; if (b.raw > c.raw) why.push(`it gains ${b.raw} dots, not ${c.raw}`); const ho = b.add[3] + b.add[4] - c.add[3] - c.add[4]; if (ho > 1) why.push('it makes more wheat and ore, which pay for the next city'); if (c.robbed) why.push('yours has the bandit on it'); if (!why.length) why.push('its resources are worth more to you');
+    lines.push(`${spotName(s, b.v)} was the stronger upgrade: ${list(why)}.`); }
+  if (c.robbed && !i) lines.push('The bandit is sitting there now, but it will move.');
+  return make('cities', 'City choice', q, { lines, lesson: LESSONS.city, chosen: { v }, best: { v: b.v }, rank: i + 1, of: r.length, alts: r.slice(0, 3).map(g => ({ v: g.v, name: spotName(s, g.v), note: `+${g.place.raw} dots`, score: g.place.score })) });
+}
+function planLine(s, g) { return `${spotName(s, g.v)} (${g.place.raw} dots, ${g.d ? plural(g.d, 'road') + ' away' : 'ready to settle'}, ${turns(g.eta)})`; }
+function rateRoad(s, p, e, pin) {
+  const gs = A.goals(s, p), rc = gs.rc, t = X.clone(s); t.eo[e] = p; const L = X.roadLen(t, p), nd = A.reach(t, p).d;
+  const all = gs.filter(g => g.kind === 'settle' && g.d > 0), hit = all.filter(g => nd[g.v] < rc.d[g.v]), long = gs.find(g => g.kind === 'long');
+  const takes = L >= 5 && s.lr !== p && L > (s.lr >= 0 ? s.p[s.lr].len : 4), b = all[0], c = hit[0], free = s.free > 0;
+  const ready = gs.filter(g => g.kind === 'settle' && g.d === 0).sort((a, x) => x.score - a.score)[0]; const lines = []; let q, best = b ? { e: A.pathTo(rc, b.v)[0], to: b.v, path: A.pathTo(rc, b.v) } : null;
+  // does this road win a race that is open right now?
+  const won = gs.filter(g => g.kind === 'settle' && g.race).find(g => { if (g.race.edges[0] === e) return true; const x = A.afterRoads(s, p, g.v, [e]); return x.risk <= 0.3 && g.race.wait - x.risk >= 0.2; });
+  const lock = lockable(gs);
+  if (won && lock && !takes && won.place.score >= lock.place.score * 0.9) {
+    const after = A.afterRoads(s, p, won.v, [e]), more = Math.min(after.d, won.race.d), foes = foesOf(s, won.race);
+    lines.push(`This road wins you the race for ${spotName(s, won.v)} (${won.place.raw} dots): ` + (after.risk < 0.1 ? `${foes} ${isAre(won.race)} locked out.` : `you are now clearly ahead of ${foes}.`));
+    if (after.d > 0) lines.push(`${plural(after.d, 'more road')} and you can settle it.`);
+    if (ready && ready.v !== won.v) lines.push(ready.wait < 0.2 ? `${spotName(s, ready.v)} is not under threat, so it can wait.` : `Keep an eye on ${spotName(s, ready.v)}: a rival is near that one too.`);
+    return make('expansion', free ? 'Free road' : 'Road and target', 100, { lines, lesson: LESSONS.lock, chosen: { e, to: won.v }, best: { e }, rank: 1, of: all.length, alts: [] });
+  }
+  if (takes) { q = 100; lines.push(`This road takes the Long Road award with ${L} segments: two points at once.`); best = { e }; }
+  else if (c && (!b || c.score >= b.score * 0.999)) { q = 100; lines.push(`You are building toward ${planLine(s, c)}. That is the best target you have.`); }
+  else if (c) { q = inList(c.score, all.map(g => g.score)); q = clamp(q, 15, 99); lines.push(`You are building toward ${planLine(s, c)}.`);
+    const why = []; if (b.place.raw > c.place.raw) why.push(`${b.place.raw} dots instead of ${c.place.raw}`); if (b.d < c.d) why.push('it is closer'); if (c.riskP > b.riskP + 0.1) why.push('rivals are less likely to steal it'); if (b.place.parts.variety > c.place.parts.variety + 0.3) why.push('it adds a resource you lack'); if (!why.length) why.push('it suits your income better');
+    lines.push(`A better target was ${planLine(s, b)}: ${list(why)}.`); }
+  else if (long && L > s.p[p].len) { q = 72; lines.push(`This extends your road to ${L}. You are ${plural(long.d - 1, 'segment')} from the Long Road award.`); if (b && b.score > long.score) { q = 58; lines.push(`Settling ${planLine(s, b)} looks more valuable, though.`); } else best = { e: long.e }; }
+  else if (L > s.p[p].len && s.lr === p) { q = 74; lines.push(`This stretches your Long Road to ${L}, which makes it harder to steal.`); }
+  else { q = free ? 40 : 16; lines.push('This road does not bring you closer to any open spot, and it does not lengthen your longest path.'); if (b) lines.push(`Aim for ${planLine(s, b)} instead.`); }
+  if (c && c.riskP > 0.4 && q > 30) lines.push(nd[c.v] === 0 ? 'You are in a race for it, so settle soon.' : 'Watch out: a rival can get there as fast as you.');
+  if (!free && !takes && ready && ready.score > (c ? c.score : 0)) { const d = delayOf(s, p, ready, COST.road); if (d > 0.8) { q = Math.min(q, 46); lines.push(`You already have ${spotName(s, ready.v)} ready to settle. This road spends the wood and brick you need for it, about ${Math.round(d)} turn${Math.round(d) === 1 ? '' : 's'} of delay.`); best = { v: ready.v }; } }
+  if (lock && !takes) { best = lockMark(lock); q = Math.min(q, 60); lines.push(`Right now one road could lock ${foesOf(s, lock.race)} out of ${spotName(s, lock.v)} (${lock.place.raw} dots). That chance will not wait.`); }
+  if (pin != null && pin >= 0 && c) lines.push(nd[pin] < rc.d[pin] ? 'It fits the target you marked.' : 'Note: it does not lead to the target you marked.');
+  return make('expansion', free ? 'Free road' : 'Road and target', q, { lines, lesson: c && c.riskP > 0.4 ? LESSONS.race : LESSONS.road, chosen: { e, to: c ? c.v : null }, best, rank: c ? all.indexOf(c) + 1 : null, of: all.length, alts: all.slice(0, 3).map(g => ({ v: g.v, name: spotName(s, g.v), note: `${g.place.raw} dots, ${g.d ? plural(g.d, 'road') : 'ready to settle'}`, score: g.score })) });
+}
+function rateTarget(s, p, v) {
+  const gs = A.goals(s, p), all = gs.filter(g => g.kind === 'settle'), i = all.findIndex(g => g.v === v), c = all[i], b = all[0]; if (!c) return null;
+  const lines = [`Your target: ${planLine(s, c)}.`];
+  if (i) { const why = []; if (b.place.raw > c.place.raw) why.push(`${b.place.raw} dots against ${c.place.raw}`); if (b.d < c.d) why.push(`${plural(c.d - b.d, 'road')} fewer`); if (b.race) why.push('you can win that race right now'); else if (b.riskP + 0.1 < c.riskP) why.push('less risk of being blocked'); if (b.place.parts.variety > c.place.parts.variety + 0.3) why.push('a resource you lack'); if (!why.length) why.push('a better fit for your income'); lines.push(`The coach prefers ${planLine(s, b)}: ${list(why)}.`); }
+  else lines.push('The coach agrees: best mix of value, distance and safety.');
+  if (c.race) lines.push(`A road now would lock ${foesOf(s, c.race)} out of it.`); else if (c.riskP > 0.4) lines.push('A rival is likely to get there before you.');
+  return make('expansion', 'Settlement target', inList(c.score, all.map(g => g.score)), { lines, lesson: c.riskP > 0.4 ? LESSONS.race : LESSONS.road, chosen: { v }, best: { v: b.v, path: b.race ? b.race.edges : b.d ? A.pathTo(gs.rc, b.v) : null }, rank: i + 1, of: all.length, alts: all.slice(0, 3).map(g => ({ v: g.v, name: spotName(s, g.v), note: `${g.place.raw} dots, ${g.d ? plural(g.d, 'road') : 'ready to settle'}`, score: g.score })) });
+}
+function rateDev(s, p) {
+  const gs = A.goals(s, p), c = gs.find(g => g.kind === 'dev'), rest = gs.filter(g => g !== c), now = rest.find(g => g.eta === 0 && g.kind !== 'long' && !(g.kind === 'settle' && g.d)), top = rest[0]; const lines = [], n = sum(s.p[p].res); let q = 88, best = null;
+  if (now && now.score > c.score) { q = clamp(75 * c.score / now.score, 15, 60); best = goalMark(now, gs.rc); lines.push(`You could have built ${goalName(s, now)} right now, which is worth more than a card.`); }
+  else if (top && top.score > c.score * 0.6) { const d = delayOf(s, p, top, COST.dev);
+    if (d > 1) { q = clamp(88 - d * 13 * Math.min(1.5, top.score / c.score), 25, 88); lines.push(`This sets back ${goalName(s, top)} by about ${Math.round(d)} turn${Math.round(d) === 1 ? '' : 's'}.`); best = q < 60 ? goalMark(top, gs.rc) : null; }
+    else { q = 94; lines.push(`Good use of spare cards: it barely slows down ${goalName(s, top)}.`); } }
+  else lines.push('With no strong building spot in reach, a card is a sensible buy.');
+  if (c.armyNeed >= 1 && c.armyNeed <= 2) { q = Math.min(100, q + 6); lines.push(`You are ${plural(c.armyNeed, 'patrol')} from the Top Patrol award, and more than half the deck is patrols.`); }
+  if (n > 7) { q = Math.min(100, q + 6); lines.push('It also gets you out of danger from a 7.'); }
+  return make('cards', 'Charter card', q, { lines, lesson: LESSONS.tempo, best });
+}
+function rateBandit(s, p, h, who) {
+  const r = A.rankRobber(s, p), i = r.findIndex(x => x.h === h), c = r[i], b = r[0]; let q = inList(c.score, r.map(x => x.score)); const nm = k => s.p[k].name, hx = x => s.hex[x].t < 0 ? 'the wasteland' : RES[s.hex[x].t] + ' ' + s.hex[x].n;
+  const hurt = x => list(Object.keys(x.hit).map(k => `${nm(k)} loses ${plural(x.hit[k], 'dot')}`)); const lines = [];
+  lines.push(`On ${hx(h)}: ` + (Object.keys(c.hit).length ? hurt(c) + '.' : 'nobody else loses income.'));
+  if (c.self > 0) lines.push('It also blocks your own income there.');
+  if (i && b.score - c.score > 0.3) lines.push(`${hx(b.h)[0].toUpperCase() + hx(b.h).slice(1)} was stronger: ${hurt(b)}.`); else if (!i) lines.push('That is the most damaging hex on the board.');
+  if (who != null && who >= 0 && c.who >= 0 && who !== c.who) { q = Math.min(q, 84) - 6; lines.push(`Stealing from ${nm(c.who)} was better: ${X.vp(s, c.who, true)} points and ${plural(sum(s.p[c.who].res), 'card')} in hand.`); }
+  const L = s.p.map((_, k) => k).filter(k => k !== p).sort((x, y) => X.vp(s, y, true) - X.vp(s, x, true))[0];
+  if (!c.hit[L] && b.hit[L] && X.vp(s, L, true) >= 5) lines.push(`${nm(L)} is leading with ${X.vp(s, L, true)} points and was not touched.`);
+  return make('bandit', 'Bandit move', q, { lines, lesson: LESSONS.bandit, chosen: { h }, best: { h: b.h }, rank: i + 1, of: r.length, alts: r.slice(0, 3).map(x => ({ h: x.h, name: hx(x.h), note: hurt(x) || 'no damage', score: x.score })) });
+}
+function rateDiscard(s, p, res) {
+  const b = A.bestDiscard(s, p, sum(res)), v = c => 1 + 6 * A.tradeDelta(s, p, c, [0,0,0,0,0]), dv = Math.max(0, v(b) - v(res));
+  const q = clamp(100 - dv * 60, 10, 100), top = A.goals(s, p)[0], lines = [`You gave up ${cards(res)}.`];
+  if (q > 84) lines.push(top ? `You kept what you need for ${goalName(s, top)}.` : 'A fair choice.'); else lines.push(`Discarding ${cards(b)} would have kept you closer to ${goalName(s, top)}.`);
+  return make('cards', 'Discard', q, { lines, lesson: LESSONS.hand });
+}
+function closer(s, p, give, get) { const a = A.goals(s, p)[0], h = s.p[p].res.map((x, r) => x - give[r] + get[r]); if (!a) return null; const e = A.eta(h, A.liveRate(s, p), a.cost, X.rates(s, p), s.n); return { g: a, d: a.eta - e, now: e === 0 && a.eta > 0 }; }
+function rateTrade(s, p, other, give, get, declined) {
+  const t = A.rateTrade(s, p, other, give, get), k = closer(s, p, give, get), nm = s.p[other].name; let q = clamp(62 + t.net * 480, 5, 100); const lines = [];
+  if (k && k.now) lines.push(`You get ${cards(get)} for ${cards(give)}, and that makes ${goalName(s, k.g)} affordable now.`);
+  else if (k && k.d > 0.3) lines.push(`You get ${cards(get)} for ${cards(give)}. It speeds up ${goalName(s, k.g)} by about ${k.d < 1.4 ? 'a turn' : Math.round(k.d) + ' turns'}.`);
+  else if (k && k.d < -0.3) lines.push(`Giving ${cards(give)} slows down ${goalName(s, k.g)}.`); else lines.push(`Swapping ${cards(give)} for ${cards(get)} changes little for your main plan.`);
+  if (t.them > 0.05) lines.push(`It helps ${nm} ${t.them > t.me ? 'more than you' : 'too'}` + (t.danger > 0.8 ? `, and at ${X.vp(s, other, true)} points that is dangerous.` : '.')); else lines.push(`${nm} gains little from it.`);
+  if (declined) { q = clamp(100 - q + 24, 5, 100); lines.unshift(q >= 60 ? 'Right to say no.' : 'You could have taken this one.'); }
+  return make('trading', declined ? 'Declined offer' : 'Trade', q, { lines, lesson: LESSONS.trade });
+}
+function rateBank(s, p, a) {
+  const tr = X.rates(s, p), mk = (g, r) => { const x = [0,0,0,0,0], y = [0,0,0,0,0]; x[g] = tr[g]; y[r] = 1; return [x, y]; }; let bv = -9, bb = null;
+  for (let g = 0; g < 5; g++) if (s.p[p].res[g] >= tr[g]) for (let r = 0; r < 5; r++) if (r !== g && s.bank[r]) { const d = A.tradeDelta(s, p, ...mk(g, r)); if (d > bv) { bv = d; bb = [g, r]; } }
+  const [x, y] = mk(a.give, a.get), d = A.tradeDelta(s, p, x, y), k = closer(s, p, x, y); let q = clamp(72 + d * 260 - Math.max(0, bv - d) * 320, 8, 100); const lines = [];
+  if (k && k.now) { lines.push(`${tr[a.give]} ${RES[a.give]} for 1 ${RES[a.get]}, and ${goalName(s, k.g)} is affordable at once.`); q = Math.max(q, 88); }
+  else if (k && k.d > 0.2) lines.push(`${tr[a.give]} ${RES[a.give]} for 1 ${RES[a.get]} brings ${goalName(s, k.g)} closer.`); else { const h = s.p[p].res.map((v, i) => v - x[i] + y[i]), g2 = A.goals(s, p).slice(1).find(g => X.has(h, g.cost) && !X.has(s.p[p].res, g.cost));
+    if (g2) { lines.push(`${tr[a.give]} ${RES[a.give]} for 1 ${RES[a.get]} makes ${goalName(s, g2)} affordable. It is not your fastest plan, but it uses spare cards.`); q = Math.max(q, 74); }
+    else lines.push(`${tr[a.give]} ${RES[a.give]} for 1 ${RES[a.get]} does not get your main plan moving.`); }
+  if (bb && bv - d > 0.03) lines.push(`Turning ${RES[bb[0]]} into ${RES[bb[1]]} was more useful.`);
+  if (tr[a.give] === 4) lines.push('4:1 is expensive. Ask the other players first when nobody is about to win.');
+  return make('trading', 'Bank trade', q, { lines, lesson: LESSONS.trade });
+}
+function rateEnd(s, p) { // only speaks up when something was missed
+  const gs = A.goals(s, p), P = s.p[p], n = sum(P.res), can = g => X.has(P.res, g.cost) || A.bankPlan(s, p, g.cost);
+  const m = gs.find(g => (g.kind === 'city' || (g.kind === 'settle' && g.d === 0)) && can(g)); const direct = m && X.has(P.res, m.cost);
+  if (m) { const lines = [`You could have built ${goalName(s, m)} this turn${direct ? '' : ' with a bank trade'}: a point and +${m.place.raw} dots.`]; if (n > 7) lines.push(`You are also holding ${n} cards, so a 7 would cost you ${Math.floor(n / 2)}.`);
+    return make(m.kind === 'city' ? 'cities' : 'expansion', 'Missed build', direct ? 14 : 34, { lines, lesson: LESSONS.tempo, best: goalMark(m, gs.rc) }); }
+  const top = gs[0];
+  if (top && top.race && X.has(P.res, COST.road)) return make('expansion', 'Missed road', 30, { lines: [`A road would have locked ${foesOf(s, top.race)} out of ${spotName(s, top.v)} (${top.place.raw} dots).`, 'By your next turn that chance may be gone.'], lesson: LESSONS.lock, best: lockMark(top) });
+  if (top && top.kind === 'settle' && top.d > 0 && P.rl && X.has(P.res, COST.road)) return make('expansion', 'Missed road', 42, { lines: [`You had wood and brick to move toward ${planLine(s, top)}.`, top.riskP > 0.35 ? 'A rival can reach it too, so waiting is risky.' : 'Building now would not have cost you anything you need sooner.'], lesson: LESSONS.road, best: goalMark(top, gs.rc) });
+  if (n > 7) { const d = gs.find(g => g.kind === 'dev' && can(g)); return make('cards', 'Big hand', d ? 34 : 55, { lines: [`You ended with ${n} cards. If anyone rolls a 7 you lose ${Math.floor(n / 2)}.`, d ? 'Buying a charter card would have trimmed the hand.' : 'A trade could have trimmed the hand.'], lesson: LESSONS.hand }); }
+  return null;
+}
+
+/* Rate action a by player p in state s, before it is applied. */
+function rate(s, p, a, pin) {
+  switch (a.t) {
+    case 'settle': return s.phase === 'setupV' ? rateOpening(s, p, a.v) : rateSettle(s, p, a.v);
+    case 'road': return s.phase === 'setupE' ? rateOpeningRoad(s, p, a.e) : rateRoad(s, p, a.e, pin);
+    case 'city': return rateCity(s, p, a.v);
+    case 'dev': return rateDev(s, p);
+    case 'robber': return rateBandit(s, p, a.h, a.who);
+    case 'discard': return rateDiscard(s, p, a.res);
+    case 'bank': return rateBank(s, p, a);
+    case 'trade': return rateTrade(s, p, a.to, a.give, a.get);
+    case 'end': return rateEnd(s, p);
+    case 'target': return rateTarget(s, p, a.v);
+  }
+  return null;
+}
+/* Advice for the current moment. */
+function hint(s, p) {
+  if (s.phase === 'setupV') return { title: 'Best open spots', items: A.rankPlaces(s, p, X.settleSpots(s, p)).slice(0, 3).map(x => ({ mark: { v: x.v }, name: spotName(s, x.v), note: whyPlace(s, p, x) })) };
+  if (s.phase === 'setupE') return { title: 'Where to point the road', items: A.rankSetupRoads(s, p).slice(0, 2).map(x => ({ mark: { e: x.e, to: x.target }, name: x.target < 0 ? 'Dead end' : 'Toward ' + spotName(s, x.target), note: x.target < 0 ? '' : `${pipsAt(s, x.target)} dots${x.hot ? ', but likely to be taken' : ''}` })) };
+  if (s.phase === 'robber') return { title: 'Where to send the bandit', items: A.rankRobber(s, p).slice(0, 3).map(x => ({ mark: { h: x.h }, name: s.hex[x.h].t < 0 ? 'Wasteland' : RES[s.hex[x.h].t] + ' ' + s.hex[x.h].n, note: list(Object.keys(x.hit).map(k => `${s.p[k].name} −${x.hit[k]} dots`)) + (x.who >= 0 ? `. Steal from ${s.p[x.who].name}.` : '') })) };
+  if (s.phase === 'discard') return { title: 'What to let go', items: [{ name: cards(A.bestDiscard(s, p, s.need[p])), note: 'Keeps your best plan alive.' }] };
+  const P = s.p[p], gs = A.goals(s, p), seen = {}, items = [];
+  for (const g of gs) { if ((seen[g.kind] || 0) >= 2 || items.length >= 3) continue; seen[g.kind] = (seen[g.kind] || 0) + 1;
+    const miss = g.cost.map((c, r) => Math.max(0, c - P.res[r])), m = cards(miss);
+    const bt = g.eta === 0 && m ? A.bestBank(s, p, g.cost) : null;
+    const name = { settle: g.d ? 'Head for ' + spotName(s, g.v || 0) : 'Settle ' + spotName(s, g.v || 0), city: 'City at ' + spotName(s, g.v || 0), dev: 'Buy a charter card', long: 'Go for the Long Road' }[g.kind];
+    let note = !m ? 'You can afford this now.' : bt ? `Affordable now: trade ${X.rates(s, p)[bt.give]} ${RES[bt.give]} for ${RES[bt.get]}.` : `Still needs ${m}, ${turns(g.eta)}.`;
+    if (g.kind === 'settle') note = `${g.place.raw} dots${g.d ? ', ' + plural(g.d, 'road') + ' away' : ''}. ` + note; if (g.kind === 'city') note = `+${g.place.raw} dots. ` + note;
+    if (g.riskP > 0.4) note += ' Contested.';
+    if (g.race) items.push({ mark: { v: g.v, path: g.race.edges }, name: 'Lock in ' + spotName(s, g.v), note: `${g.place.raw} dots. A road now shuts out ${foesOf(s, g.race)}; safe spots can wait. ` + note });
+    else items.push({ mark: goalMark(g, gs.rc), name, note }); }
+  return { title: s.phase === 'roll' ? 'Plans to keep in mind' : 'Best plans right now', items };
+}
+function whyPlace(s, p, x) { const own = A.pipsOf(s, p), n = x.add.map((k, r) => k && !own[r] ? RES[r] : '').filter(Boolean), o = [`${x.raw} dots`]; if (sum(own) && n.length) o.push('adds ' + list(n)); if (s.vport[x.v] != null) o.push(portName(s.vport[x.v])); const d = dupes(s, p, x.v); if (d.length) o.push('repeats ' + list(d)); return o.join(', '); }
+
+/* ---------- drills: positions taken from fresh bot games ---------- */
+const DRILLS = {
+  opening: { name: 'Opening spot', ask: 'Where do you place this settlement?', about: 'Read a fresh board and find the best crossing.' },
+  target: { name: 'Settlement target', ask: 'Which spot should you build toward?', about: 'Weigh value, distance and rivals.' },
+  city: { name: 'City choice', ask: 'Which settlement do you upgrade?', about: 'Find the upgrade that pays back most.' },
+  bandit: { name: 'Bandit move', ask: 'Where do you send the bandit?', about: 'Hurt the right player in the right place.' }
+};
+function drill(kind, seed, names) {
+  for (let i = 0; i < 60; i++) {
+    const s = X.newGame({ seed: (seed + i * 7919) | 0, map: 'balanced', players: names.map((n, k) => ({ name: n, bot: k ? 2 : null })) }), lv = names.map(() => 2), at = 14 + Math.abs(seed + i) % 26;
+    let opts = null;
+    A.autoplay(s, lv, x => {
+      if (x.cur !== 0) return false;
+      if (kind === 'opening') { if (x.phase === 'setupV' && (x.oi >= x.n) === (Math.abs(seed + i) % 2 === 1)) { opts = X.settleSpots(x, 0); return true; } return false; }
+      if (x.turn < at) return false;
+      if (kind === 'bandit') { if (x.phase === 'robber') { opts = A.rankRobber(x, 0).map(r => r.h); return true; } return false; }
+      if (x.phase !== 'main' || x.free) return false;
+      if (kind === 'city') { const c = X.citySpots(x, 0); if (c.length >= 3 && x.p[0].cl) { opts = c; return true; } return false; }
+      const g = A.goals(x, 0).filter(q => q.kind === 'settle'); if (g.length >= 4) { opts = g.map(q => q.v); return true; } return false;
+    });
+    if (opts && s.phase !== 'over') return { kind, s, opts };
+  }
+  return null;
+}
+function rateDrill(d, x) { return d.kind === 'opening' ? rateOpening(d.s, 0, x) : d.kind === 'target' ? rateTarget(d.s, 0, x) : d.kind === 'city' ? rateCity(d.s, 0, x) : rateBandit(d.s, 0, x, null); }
+
+/* Play one simulated game from s after action a; true if player p wins. */
+function rollout(s, p, a, i) { const t = X.clone(s); t.rng = (i * 2654435761) | 0; for (let k = t.deck.length - 1; k > 0; k--) { const j = Math.floor(X.rnd(t) * (k + 1)), z = t.deck[k]; t.deck[k] = t.deck[j]; t.deck[j] = z; }
+  if (!X.act(t, a).ok) return null; A.autoplay(t, t.p.map(() => 2)); return t.winner === p; }
+
+root.Coach = { rateTrade, CATS, DRILLS, rate, hint, drill, rateDrill, rollout, label, spotName, goalName, cards, list, plural };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script><script>
+/* Hexstead board drawing: an island on a survey chart. Returns SVG strings. */
+(function (root) {
+'use strict';
+const X = root.HX, T = X.T, U = 100;
+const LAND = ['#4E8C68', '#C9765A', '#A9CB7C', '#E8C35C', '#8F9BAB'], WASTE = '#DCCFAE';
+const DARK = ['#2F6A4B', '#A4553B', '#7FA653', '#C2952B', '#66738A'];
+const PCOL = ['#2B5FD9', '#C9304F', '#7A3FB8', '#28343C'];
+const pt = (x, y) => (x * U).toFixed(1) + ',' + (y * U).toFixed(1);
+const hexPts = (h, k) => [0,1,2,3,4,5].map(i => { const a = Math.PI / 180 * (60 * i - 90); return pt(h.x + Math.cos(a) * k, h.y + Math.sin(a) * k); }).join(' ');
+
+/* small icons, 24x24, own drawings */
+const ICON = {
+  wood: '<g fill="#3E7D59"><path d="M12 2l6 8h-3l4 6H5l4-6H6z"/><rect x="10.5" y="16" width="3" height="6" rx="1" fill="#6B4A32"/></g>',
+  brick: '<g fill="#C0603F"><rect x="2" y="13" width="9" height="6" rx="1.4"/><rect x="13" y="13" width="9" height="6" rx="1.4" fill="#A94F32"/><rect x="7.5" y="5" width="9" height="6" rx="1.4" fill="#D27A59"/></g>',
+  sheep: '<g><path d="M6 17a4 4 0 0 1-1-7.6A4.4 4.4 0 0 1 12.6 7 4 4 0 0 1 18 11a3.4 3.4 0 0 1-1 6z" fill="#F4F6EE" stroke="#83A85A" stroke-width="1.4"/><ellipse cx="19" cy="10.6" rx="2.5" ry="3" fill="#4B5B44"/><path d="M8 17v4M14 17v4" stroke="#4B5B44" stroke-width="1.8" stroke-linecap="round"/></g>',
+  wheat: '<g fill="#D7A32C"><path d="M11.2 9h1.6v13h-1.6z"/><ellipse cx="12" cy="4.6" rx="2" ry="3.2"/><ellipse cx="8.2" cy="8.6" rx="1.8" ry="3.2" transform="rotate(-32 8.2 8.6)"/><ellipse cx="15.8" cy="8.6" rx="1.8" ry="3.2" transform="rotate(32 15.8 8.6)"/><ellipse cx="8.2" cy="14" rx="1.8" ry="3.2" transform="rotate(-32 8.2 14)"/><ellipse cx="15.8" cy="14" rx="1.8" ry="3.2" transform="rotate(32 15.8 14)"/></g>',
+  ore: '<g><path d="M3 18L8 7l5-2 6 5 2 8-4 3H6z" fill="#76849A"/><path d="M8 7l5-2 1 7-5 3z" fill="#A9B4C4"/><path d="M14 12l5-2 2 8-4 3z" fill="#5B687E"/></g>',
+  any: '<path d="M4 9h13l-3-3.4M20 15H7l3 3.4" fill="none" stroke="#2A5563" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  card: '<g><rect x="5" y="2.5" width="14" height="19" rx="2.4" fill="#2A6470"/><path d="M12 7l4 2.3v4.6L12 16.2l-4-2.300V9.300z" fill="#E9B949"/></g>'
+};
+const icon = (k, sz, cls) => `<svg class="ico ${cls || ''}" viewBox="0 0 24 24" width="${sz || 24}" height="${sz || 24}" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* terrain pictures, drawn around (0,0) in a 170-unit-wide hex, leaving the middle for the marker */
+function scene(t) {
+  const d = DARK[t];
+  if (t === 0) { const tree = (x, y, k) => `<path d="M${x} ${y - 26 * k}l${13 * k} ${20 * k}h${-6 * k}l${9 * k} ${16 * k}h${-32 * k}l${9 * k} ${-16 * k}h${-6 * k}z"/>`; return `<g fill="${d}">${tree(0, -46, .95)}${tree(-34, -34, .75)}${tree(34, -34, .75)}${tree(-46, 34, .7)}${tree(46, 34, .7)}${tree(-18, 62, .6)}${tree(18, 62, .6)}</g>`; }
+  if (t === 1) { const b = (x, y) => `<rect x="${x}" y="${y}" width="24" height="11" rx="2.500"/>`; return `<g fill="${d}">${b(-12, -70)}${b(-26, -56)}${b(2, -56)}${b(-40, -42)}${b(-12, -42)}${b(16, -42)}</g><g fill="none" stroke="${d}" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M-54 46q18-12 36 0t36 0 36 0M-28 64q14-9 28 0t28 0"/></g>`; }
+  if (t === 2) { const s = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-12 7a8 8 0 0 1 0-15A9 9 0 0 1 3-12 8 8 0 0 1 13-4 7 7 0 0 1 11 7z" fill="#F7F8F0"/><ellipse cx="16" cy="-5" rx="5" ry="6" fill="#55664A"/><path d="M-6 7v8M6 7v8" stroke="#55664A" stroke-width="3.500" stroke-linecap="round"/></g>`; return `<g fill="none" stroke="${d}" stroke-width="5" stroke-linecap="round"><path d="M-62-22q30-24 62-8M12-34q26-16 50 6M-52 60q26-18 54-4"/></g>${s(-18, -50, .95)}${s(24, 56, .85)}`; }
+  if (t === 3) { let o = ''; for (const [y, n] of [[-54, 3], [-34, 5], [40, 5], [60, 3]]) for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 23; if (y === -34 && i === 2) continue; o += `<path d="M${x} ${y + 9}v-14m0 4q-8-2-8-10 8 1 8 10zm0 0q8-2 8-10-8 1-8 10z"/>`; } return `<g fill="${d}" stroke="${d}" stroke-width="2.500" stroke-linejoin="round">${o}</g>`; }
+  if (t === 4) return `<path d="M-58-24L-26-66-4-38 18-74 58-24z" fill="${d}"/><path d="M-26-66l9 12-9 6-10-5zM18-74l12 15-11 8-12-8z" fill="#EEF2F6"/><path d="M-44 58l16-20 14 13 13-16 26 23z" fill="${d}" opacity=".75"/>`;
+  return `<g fill="none" stroke="#B9A878" stroke-width="5" stroke-linecap="round"><path d="M-54-32q26-18 54 0t54 0M-46 46q22-14 46 0t46 0M-22 64q12-8 24 0t22 0"/></g><path d="M-8-44v-22M-8-54l-11-8M-8-58l10-8" stroke="#8F7E54" stroke-width="4.500" stroke-linecap="round" fill="none"/>`;
+}
+function marker(n) { // number marker: a small hexagonal survey plate
+  const hot = n === 6 || n === 8, c = hot ? '#C22F3C' : '#20353E', k = X.PIPS[n]; let dots = '';
+  for (let i = 0; i < k; i++) dots += `<circle cx="${(i - (k - 1) / 2) * 7.4}" cy="15" r="2.600"/>`;
+  return `<path class="plate" d="M-15-27h30l16 27-16 27h-30l-16-27z" transform="scale(.97)"/><text y="6" class="num" fill="${c}">${n}</text><g fill="${c}">${dots}</g>`;
+}
+function house(c) { return `<path d="M-15 14v-17l15-15 15 15v17z" fill="${c}" stroke="#fff" stroke-width="4.500" stroke-linejoin="round" paint-order="stroke"/><path d="M-15-3l15-15 15 15z" fill="#fff" opacity=".28"/><rect x="-4" y="3" width="8" height="11" rx="1.500" fill="#fff" opacity=".85"/>`; }
+function city(c) { return `<path d="M-23 17v-24l11-11 11 11v-19l5-5h13l5 5v43z" fill="${c}" stroke="#fff" stroke-width="4.500" stroke-linejoin="round" paint-order="stroke"/><path d="M-23-7l11-11 11 11z" fill="#fff" opacity=".28"/><g fill="#fff" opacity=".85"><rect x="6" y="-20" width="5" height="8" rx="1"/><rect x="14" y="-20" width="5" height="8" rx="1"/><rect x="6" y="-6" width="5" height="8" rx="1"/><rect x="14" y="-6" width="5" height="8" rx="1"/><rect x="-16" y="4" width="8" height="13" rx="1.500"/></g>`; }
+const bandit = `<g class="bandit"><ellipse cy="33" rx="24" ry="6" fill="#0d1b21" opacity=".25"/><path d="M0-38C15-38 18-20 17-9l8 41H-25l8-41C-18-20-15-38 0-38z" fill="#1F2A31" stroke="#fff" stroke-width="4" paint-order="stroke"/><path d="M-11-17q11-8 22 0-2 9-11 9t-11-9z" fill="#F3D9B8"/><path d="M-12-18h24v5h-24z" fill="#C22F3C"/><circle cx="-5" cy="-15.500" r="1.700" fill="#fff"/><circle cx="5" cy="-15.500" r="1.700" fill="#fff"/></g>`;
+
+function roadLine(e, c, cls, extra) { const a = T.verts[T.edges[e].a], b = T.verts[T.edges[e].b], k = 0.2, x1 = a.x + (b.x - a.x) * k, y1 = a.y + (b.y - a.y) * k, x2 = b.x + (a.x - b.x) * k, y2 = b.y + (a.y - b.y) * k;
+  const L = `x1="${x1 * U}" y1="${y1 * U}" x2="${x2 * U}" y2="${y2 * U}"`; return `<g class="${cls || ''}" ${extra || ''}><line ${L} stroke="#fff" stroke-width="19" stroke-linecap="round"/><line ${L} stroke="${c}" stroke-width="11.500" stroke-linecap="round"/></g>`; }
+const at = (o, inner, cls, extra) => `<g transform="translate(${pt(o.x, o.y).replace(',', ' ')})" ${extra || ''}><g class="${cls || ''}">${inner}</g></g>`;
+
+let landCache = { key: null, svg: '' };
+function land(s) {
+  const key = JSON.stringify([s.hex, s.ports]); if (landCache.key === key) return landCache.svg;
+  const all = T.hexes.map(h => `<polygon points="${hexPts(h, 1)}"/>`).join('');
+  let o = `<g stroke-linejoin="round" class="depth"><g fill="#CFE2E6" stroke="#CFE2E6" stroke-width="250">${all}</g><g fill="#C1D9DF" stroke="#C1D9DF" stroke-width="160">${all}</g><g fill="#B1CFD7" stroke="#B1CFD7" stroke-width="84">${all}</g><g fill="#F1E3BD" stroke="#F1E3BD" stroke-width="26">${all}</g></g>`;
+  s.ports.forEach(p => { const E = T.edges[p.e], h = T.hexes[E.h[0]], dx = E.x - h.x, dy = E.y - h.y, L = Math.hypot(dx, dy), x = E.x + dx / L * 0.62, y = E.y + dy / L * 0.62;
+    const pier = v => { const V = T.verts[v]; return `<line x1="${V.x * U}" y1="${V.y * U}" x2="${(V.x * .35 + x * .65) * U}" y2="${(V.y * .35 + y * .65) * U}" stroke="#8A6B4A" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 11"/>`; };
+    o += pier(E.a) + pier(E.b) + `<g transform="translate(${x * U} ${y * U})"><title>${p.t < 0 ? 'Harbor: trade 3 of a kind for 1 of anything' : 'Harbor: trade 2 ' + X.RES[p.t] + ' for 1 of anything'}</title><rect x="-27" y="-29" width="54" height="58" rx="15" fill="#fff" stroke="#7FA9B4" stroke-width="2.500"/><svg x="-14" y="-26" width="28" height="28" viewBox="0 0 24 24">${ICON[p.t < 0 ? 'any' : X.RES[p.t]]}</svg><text y="21" class="port">${p.t < 0 ? '3:1' : '2:1'}</text></g>`; });
+  T.hexes.forEach((h, i) => { const t = s.hex[i].t; o += `<polygon points="${hexPts(h, 0.965)}" fill="${t < 0 ? WASTE : LAND[t]}"/><g transform="translate(${h.x * U} ${h.y * U}) scale(.92)">${scene(t)}</g>`; });
+  landCache = { key, svg: o }; return o;
+}
+
+/* opts: spots {v:[],e:[],h:[]}, marks [{v|e|h|path|to, kind:'best'|'you'|'pin'}], rolled, fresh {v,e}, uid */
+function draw(s, opts) {
+  opts = opts || {}; const col = opts.colors || PCOL, f = opts.fresh || {}; let o = land(s);
+  T.hexes.forEach((h, i) => { const H = s.hex[i]; if (H.n) o += at(h, marker(H.n), 'mk' + (opts.rolled === H.n && s.robber !== i ? ' hit' : '') + (s.robber === i ? ' dim' : '')); });
+  const marks = opts.marks || [];
+  marks.forEach(m => { if (m.h != null) o += `<polygon points="${hexPts(T.hexes[m.h], 0.9)}" class="mh ${m.kind}"/>`; });
+  for (let e = 0; e < 72; e++) if (s.eo[e] >= 0) o += roadLine(e, col[s.eo[e]], f.e === e ? 'pop' : '');
+  marks.forEach(m => { const es = (m.path || []).concat(m.e != null ? [m.e] : []); new Set(es).forEach(e => { const a = T.verts[T.edges[e].a], b = T.verts[T.edges[e].b]; o += `<line x1="${a.x * U}" y1="${a.y * U}" x2="${b.x * U}" y2="${b.y * U}" class="me ${m.kind}"/>`; }); });
+  for (let v = 0; v < 54; v++) if (s.vo[v] >= 0) o += at(T.verts[v], s.vc[v] === 2 ? city(col[s.vo[v]]) : house(col[s.vo[v]]), f.v === v ? 'pop' : '');
+  if (s.robber >= 0) { const h = T.hexes[s.robber]; o += `<g class="banditAt" style="transform:translate(${h.x * U + (s.hex[s.robber].n ? 44 : 0)}px,${h.y * U - 4}px)">${bandit}</g>`; }
+  marks.forEach(m => { const v = m.v != null ? m.v : m.to; if (v != null && v >= 0) o += at(T.verts[v], m.kind === 'best' ? '<circle r="33" class="ring best"/><path class="star" d="M0-13l3.800 8.200 9 1-6.700 6 1.900 8.800L0 6.600-8 11l1.900-8.800-6.700-6 9-1z" transform="translate(27 -27)"/>' : m.kind === 'pin' ? '<path class="pin" d="M0 0c-4-14-17-20-17-34a17 17 0 0 1 34 0C17-20 4-14 0 0z"/><circle cy="-34" r="6.500" fill="#fff"/>' : '<circle r="33" class="ring you"/>'); });
+  const sp = opts.spots || {};
+  (sp.h || []).forEach(h => { o += `<polygon points="${hexPts(T.hexes[h], 0.93)}" class="sh" data-h="${h}"/>`; });
+  (sp.e || []).forEach(e => { const a = T.verts[T.edges[e].a], b = T.verts[T.edges[e].b], k = .22, L = `x1="${(a.x + (b.x - a.x) * k) * U}" y1="${(a.y + (b.y - a.y) * k) * U}" x2="${(b.x + (a.x - b.x) * k) * U}" y2="${(b.y + (a.y - b.y) * k) * U}"`; o += `<g class="se" data-e="${e}"><line ${L} class="hitl"/><line ${L} class="vis"/></g>`; });
+  (sp.v || []).forEach(v => { o += `<g class="sv" data-v="${v}" transform="translate(${pt(T.verts[v].x, T.verts[v].y).replace(',', ' ')})"><circle r="27" class="hitc"/><circle r="15" class="vis"/></g>`; });
+  return `<svg class="board" viewBox="-560 -510 1120 1020" role="img" aria-label="Island map">${o}</svg>`;
+}
+root.Board = { draw, icon, ICON, PCOL, LAND, DARK };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script><script>
+/* Hexstead progress: XP, levels, daily tasks, skills, history. Saved locally only. */
+(function (root) {
+'use strict';
+const KEY = 'hexstead-save';
+const fresh = () => ({ v: 1, name: 'You', xp: 0, skills: {}, games: [], reviews: [], daily: null, streak: { n: 0, last: null, best: 0 }, totals: { drills: 0 }, drillBest: {},
+  settings: { sound: true, speed: 'normal', coach: 'live', offers: true }, setup: { bots: [1, 1, 1], map: 'balanced', target: 10, dice: 'random' }, game: null });
+let D = fresh();
+const native = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.save;
+function load() { let raw = null; try { raw = native ? root.__SAVE__ : localStorage.getItem(KEY); if (typeof raw === 'string') raw = JSON.parse(raw); } catch (e) { raw = null; }
+  if (raw && raw.v === 1) { const f = fresh(); D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup) }); } P.D = D; daily(); }
+let timer = null;
+function save(now) { clearTimeout(timer); const go = () => { const t = JSON.stringify(D); try { if (native) native.postMessage(t); else localStorage.setItem(KEY, t); } catch (e) { D.reviews = D.reviews.slice(0, 2); } }; if (now) go(); else timer = setTimeout(go, 250); }
+
+const need = l => 80 + 40 * (l - 1);
+function level(xp) { let l = 1; while (xp >= need(l)) { xp -= need(l); l++; } return { l, into: xp, need: need(l), title: title(l) }; }
+const TITLES = [[1, 'Castaway'], [3, 'Homesteader'], [5, 'Pathfinder'], [8, 'Trader'], [12, 'Surveyor'], [16, 'Master Builder'], [21, 'Harbor Warden'], [27, 'Island Steward'], [35, 'Grand Surveyor']];
+const title = l => TITLES.filter(t => l >= t[0]).pop()[1];
+const nextTitle = l => TITLES.find(t => t[0] > l);
+
+const TASKS = [
+  { id: 'play', text: 'Finish a game', goal: 1, ev: 'game', xp: 30, k: 'e' },
+  { id: 'win', text: 'Win a game', goal: 1, ev: 'win', xp: 60, k: 'h' },
+  { id: 'eight', text: 'Reach 8 points or more in a game', goal: 1, ev: 'eight', xp: 35, k: 'm' },
+  { id: 'hardbot', text: 'Finish a game with a Skilled or Expert bot', goal: 1, ev: 'hardbot', xp: 40, k: 'm' },
+  { id: 'acc', text: 'Finish a game with a decision score of 80+', goal: 1, ev: 'acc80', xp: 45, k: 'h' },
+  { id: 'open', text: 'Score 85+ on both opening settlements in one game', goal: 1, ev: 'open85', xp: 45, k: 'h' },
+  { id: 'cities', text: 'Build 3 cities', goal: 3, ev: 'city', xp: 35, k: 'm' },
+  { id: 'roads', text: 'Make 5 roads rated Good or better', goal: 5, ev: 'goodroad', xp: 30, k: 'm' },
+  { id: 'trade', text: 'Complete 3 trades with other players', goal: 3, ev: 'trade', xp: 25, k: 'e' },
+  { id: 'bandit', text: 'Make 2 bandit moves rated Great or better', goal: 2, ev: 'greatbandit', xp: 30, k: 'm' },
+  { id: 'drill5', text: 'Solve 5 drills', goal: 5, ev: 'drill', xp: 25, k: 'e' },
+  { id: 'drill90', text: 'Score 90+ on 3 drills', goal: 3, ev: 'drill90', xp: 35, k: 'm' },
+  { id: 'island', text: 'Finish today’s island', goal: 1, ev: 'island', xp: 45, k: 'm' },
+  { id: 'award', text: 'Hold the Long Road or Top Patrol at the end of a game', goal: 1, ev: 'award', xp: 40, k: 'h' }
+];
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const daySeed = d => { let h = 2166136261; for (const c of 'hexstead' + d) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h | 0; };
+const dayGap = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+function daily() { const t = today(); if (D.daily && D.daily.date === t) return D.daily;
+  const r = { rng: daySeed(t) }, one = k => { const l = TASKS.filter(x => x.k === k); return l[Math.floor(root.HX.rnd(r) * l.length)]; };
+  D.daily = { date: t, tasks: ['e', 'm', 'h'].map(k => ({ id: one(k).id, n: 0, done: false })), bonus: false, island: false };
+  if (D.streak.last && dayGap(D.streak.last, t) > 1) D.streak.n = 0;
+  save(); return D.daily; }
+const task = id => TASKS.find(t => t.id === id);
+
+/* returns notices to show */
+function track(ev, n) { const out = [], d = daily(); 
+  d.tasks.forEach(t => { const T = task(t.id); if (t.done || T.ev !== ev) return; t.n = Math.min(T.goal, t.n + (n || 1));
+    if (t.n >= T.goal) { t.done = true; out.push({ kind: 'task', text: T.text, xp: T.xp }); addXP(T.xp, out);
+      if (D.streak.last !== d.date) { D.streak.n = D.streak.last && dayGap(D.streak.last, d.date) === 1 ? D.streak.n + 1 : 1; D.streak.last = d.date; D.streak.best = Math.max(D.streak.best, D.streak.n); } } });
+  if (!d.bonus && d.tasks.every(t => t.done)) { d.bonus = true; out.push({ kind: 'task', text: 'All daily tasks done', xp: 50 }); addXP(50, out); }
+  save(); return out; }
+function addXP(x, out) { const a = level(D.xp).l; D.xp += x; const b = level(D.xp); if (b.l > a && out) out.push({ kind: 'level', l: b.l, title: b.title, newTitle: title(a) !== b.title }); save(); }
+function skill(cat, q) { const a = D.skills[cat] = D.skills[cat] || []; a.push(q); if (a.length > 40) a.shift(); }
+const skillAvg = c => { const a = D.skills[c]; return a && a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null; };
+function reset() { const g = D.settings; D = fresh(); D.settings = g; P.D = D; daily(); save(true); }
+const P = root.Progress = { load, save, level, nextTitle, TASKS, task, daily, today, daySeed, track, addXP, skill, skillAvg, reset, D };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script><script>
+/* Hexstead interface and game loop. */
+(function () {
+'use strict';
+const X = HX, C = Coach, P = Progress, B = Board, RES = X.RES, sum = X.sum, $ = q => document.querySelector(q);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ic = B.icon, NM = ['Mara', 'Otto', 'Ines', 'Teo', 'Runa', 'Pia', 'Bjarne', 'Lio'], cap = t => t[0].toUpperCase() + t.slice(1);
+const CARD = { knight: ['Patrol', 'Move the bandit and steal a card. Most patrols (3+) holds Top Patrol, worth 2 points.'], vp: ['Landmark', 'Worth 1 point. Stays hidden from the others.'], roads: ['Road Crew', 'Build 2 roads for free.'], plenty: ['Windfall', 'Take any 2 resources from the bank.'], monopoly: ['Embargo', 'Name a resource. Everyone hands you all of theirs.'] };
+const COSTS = { road: 'wood, brick', settle: 'wood, brick, sheep, wheat', city: '2 wheat, 3 ore', dev: 'sheep, wheat, ore' };
+let view = 'home', G = null, Rv = null, Dr = null, tm = null, notes = [];
+
+/* ---------- sound ---------- */
+let ac = null;
+function snd(k) { if (!P.D.settings.sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime;
+  const tone = (f, at, d, v, ty) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(v, t + at + .008); g.gain.exponentialRampToValueAtTime(.0001, t + at + d); o.connect(g).connect(ac.destination); o.start(t + at); o.stop(t + at + d); };
+  if (k === 'place') { tone(210, 0, .12, .13, 'triangle'); tone(320, .04, .1, .07); } else if (k === 'roll') [0, .06, .13, .2].forEach((a, i) => tone(500 - i * 60, a, .05, .05, 'square')); else if (k === 'turn') { tone(520, 0, .16, .07); tone(690, .1, .22, .07); } else if (k === 'win') [440, 554, 659, 880].forEach((f, i) => tone(f, i * .12, .35, .08)); else if (k === 'bad') tone(140, 0, .25, .1, 'sawtooth'); else if (k === 'good') { tone(700, 0, .1, .05); tone(1050, .07, .18, .05); } } catch (e) {} }
+
+/* ---------- shell ---------- */
+function toast(html, cls) { const d = document.createElement('div'); d.className = 'toast ' + (cls || ''); d.innerHTML = html; $('#toasts').append(d); setTimeout(() => d.classList.add('out'), 3600); setTimeout(() => d.remove(), 4000); }
+function notify(l) { l.forEach(n => toast(n.kind === 'level' ? `<b>Level ${n.l}</b>${n.newTitle ? 'You are now a ' + n.title : 'Keep it up'}` : `<b>Task done, +${n.xp} XP</b>${esc(n.text)}`, n.kind)); if (l.length) snd('good'); return l; }
+const track = (e, n) => notify(P.track(e, n));
+const logo = `<svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><path d="M20 2l16 9v18l-16 9-16-9V11z" fill="#1C4E5B"/><path d="M11 27V17l9-7 9 7v10z" fill="#fff"/><path d="M17 27v-7h6v7z" fill="#E9B949"/></svg>`;
+function nav() { const L = P.level(P.D.xp); return `<header class="nav"><button class="brand" data-a="go:home">${logo}<span>Hexstead</span></button><nav>${[['home', 'Play'], ['drill', 'Drills'], ['progress', 'Progress'], ['help', 'Rules'], ['settings', 'Settings']].map(([k, n]) => `<button data-a="go:${k}" class="${view === k ? 'on' : ''}">${n}</button>`).join('')}</nav><div class="lv" title="${L.into} of ${L.need} XP"><b>${L.l}</b><div><span>${L.title}</span><i><u style="width:${L.into / L.need * 100}%"></u></i></div></div></header>`; }
+const seg = (name, val, opts) => `<div class="seg" role="group">${opts.map(([v, t]) => `<button data-a="${name}:${v}" class="${String(val) === String(v) ? 'on' : ''}" aria-pressed="${String(val) === String(v)}">${t}</button>`).join('')}</div>`;
+const gradeOf = q => C.label(q)[2];
+const badge = (q, big) => `<span class="score g-${gradeOf(q)}${big ? ' big' : ''}">${q}</span>`;
+
+function render() {
+  const app = $('#app'); document.body.dataset.view = view;
+  const sc = app.querySelector('.feed'), keep = sc ? sc.scrollTop : 0;
+  app.innerHTML = view === 'game' ? gameView() : nav() + `<main class="${view}">` + ({ home, drill: drillView, progress: progressView, review: reviewView, help: helpView, settings: settingsView })[view]() + '</main>';
+  if (keep && view === 'review') { const n = app.querySelector('.feed'); if (n) n.scrollTop = keep; }
+}
+function go(v) { clearTimeout(tm); view = v; if (v === 'drill' && !Dr) newDrill('opening'); render(); if (v === 'game') tick(); window.scrollTo(0, 0); }
+
+/* ---------- home ---------- */
+function home() {
+  const S = P.D.setup, d = P.daily(), g = P.D.game;
+  const resume = g ? `<section class="resume"><div><b>Game in progress</b><span>${X.vp(g.s, 0)} of ${g.s.target} points, round ${Math.max(1, Math.ceil(g.s.turn / g.s.n))}</span></div><button class="btn pri" data-a="resume">Continue</button><button class="btn ghost" data-a="drop">Discard</button></section>` : '';
+  const bots = [0, 1, 2].map(i => { const v = S.bots[i]; return `<div class="botrow"><i class="chip" style="background:${B.PCOL[i + 1]}"></i><span>Opponent ${i + 1}</span>${seg('bot' + i, v == null ? 'x' : v, [[0, 'Rookie'], [1, 'Casual'], [2, 'Skilled'], [3, 'Expert']].concat(i === 2 ? [['x', 'None']] : []))}</div>`; }).join('');
+  const cats = Object.keys(C.CATS).map(k => { const q = P.skillAvg(k); return `<div class="skill"><span>${C.CATS[k]}</span><i><u style="width:${q || 0}%"></u></i><b>${q == null ? '–' : q}</b></div>`; }).join('');
+  const weak = Object.keys(C.CATS).filter(k => (P.D.skills[k] || []).length >= 3).sort((a, b) => P.skillAvg(a) - P.skillAvg(b))[0];
+  return `${resume}<div class="cols"><section class="setup"><h1>Settle the island. Learn why you won.</h1><p class="lead">Play a full game against bots. The coach rates your decisions and explains each one.</p>
+    ${bots}<div class="optrow"><label>Island</label>${seg('map', S.map, [['balanced', 'Balanced'], ['random', 'Wild']])}</div><div class="optrow"><label>Points to win</label>${seg('target', S.target, [[8, '8'], [10, '10'], [12, '12']])}</div><div class="optrow"><label>Dice</label>${seg('dice', S.dice, [['random', 'Random'], ['balanced', 'Even spread']])}</div><div class="optrow"><label>Coach</label>${seg('coach', P.D.settings.coach, [['live', 'After every move'], ['after', 'After the game']])}</div>
+    <div class="startrow"><button class="btn pri xl" data-a="start">Start game</button><button class="btn xl" data-a="start:island">Play today’s island${d.island ? ' again' : ''}</button></div></section>
+    <aside class="side"><section><h2>Daily tasks <small>${P.D.streak.n ? P.D.streak.n + '-day streak' : 'finish one to start a streak'}</small></h2>${taskList(d)}</section><section><h2>Your skills</h2>${cats}<p class="tip">${weak ? `Lowest right now: ${C.CATS[weak]}. ${({ opening: 'Try the opening drill.', expansion: 'Try the target drill.', cities: 'Try the city drill.', bandit: 'Try the bandit drill.' })[weak] || 'Use hints in your next game to see what the coach would do.'}` : 'Skills fill in as you play games and solve drills.'}</p></section></aside></div>`;
+}
+const taskList = d => d.tasks.map(t => { const T = P.task(t.id); return `<div class="task ${t.done ? 'done' : ''}"><i class="tick">${t.done ? '✓' : ''}</i><div><span>${T.text}</span>${T.goal > 1 ? `<i class="bar"><u style="width:${t.n / T.goal * 100}%"></u></i>` : ''}</div><b>${T.goal > 1 && !t.done ? t.n + '/' + T.goal : '+' + T.xp + ' XP'}</b></div>`; }).join('') + `<p class="tip">${d.bonus ? 'All done for today. New tasks tomorrow.' : 'Finish all three for 50 extra XP.'}</p>`;
+
+/* ---------- game ---------- */
+function start(island) {
+  const S = P.D.setup, lv = S.bots.filter(x => x != null), seed = island ? P.daySeed(P.today()) : (Math.random() * 2 ** 31) | 0, pool = NM.slice().sort(() => Math.random() - .5);
+  const s = X.newGame({ seed, map: S.map, target: S.target, dice: S.dice, players: [{ name: P.D.name || 'You', bot: null }].concat(lv.map((l, i) => ({ name: pool[i], bot: l }))) });
+  G = { s, island: !!island, recs: [], log: [], mem: s.p.map(() => ({})), pin: -1, cities: 0 }; ui(); go('game'); persist();
+}
+function ui() { Object.assign(G, { mode: null, marks: null, tab: G.tab || 'coach', trade: null, offer: null, disc: null, victim: null, pick: null, hint: null, undo: null, fresh: {}, rolled: 0, gains: {}, busy: false, help: false }); }
+function persist() { if (!G || G.s.phase === 'over') P.D.game = null; else P.D.game = { s: G.s, island: G.island, recs: G.recs, log: G.log.slice(-60), pin: G.pin, mem: G.s.p.map(() => ({})), hinted: G.hinted }; P.save(); }
+const delay = () => ({ normal: 720, fast: 280, instant: 40 })[P.D.settings.speed];
+const nm = p => p === 0 ? 'You' : esc(G.s.p[p].name), who = p => `<b style="color:${B.PCOL[p]}">${nm(p)}</b>`;
+const icons = c => c.map((n, r) => n ? `<em>${n > 1 ? n : ''}${ic(RES[r], 16)}</em>` : '').join('');
+function say(h) { G.log.push(h); if (G.log.length > 160) G.log.shift(); }
+
+function apply(a) { // applies any action, writes the log and effects
+  const s = G.s, r = X.act(s, a); if (!r.ok) { toast(esc(r.err), 'warn'); return r; }
+  G.fresh = {};
+  r.ev.forEach(e => { const w = e.p != null && e.p >= 0 ? who(e.p) : '', v = (you, they) => e.p === 0 ? you : they;
+    switch (e.e) {
+      case 'settle': say(`${w} built a settlement`); G.fresh.v = e.v; snd('place'); if (G.pin === e.v) G.pin = -1; break;
+      case 'road': say(`${w} built a road`); G.fresh.e = e.at; snd('place'); break;
+      case 'city': say(`${w} built a city`); G.fresh.v = e.v; snd('place'); break;
+      case 'roll': say(`${w} rolled <b>${e.n}</b>`); snd('roll'); G.rolled = e.n; G.gains = {}; setTimeout(() => { if (G) G.rolled = 0; }, 1500); break;
+      case 'gain': say(`${w} got ${icons(e.res)}`); G.gains[e.p] = e.res; break;
+      case 'discard': say(`${w} discarded ${icons(e.res)}`); break;
+      case 'robber': say(`${w} moved the bandit` + (e.who >= 0 ? ` and stole ${e.p === 0 || e.who === 0 ? ic(RES[e.r], 16) : 'a card'} from ${who(e.who)}` : '')); if (e.who === 0) snd('bad'); break;
+      case 'dev': say(`${w} bought a charter card` + (e.p === 0 ? `: <b>${CARD[X.DEV[e.c]][0]}</b>` : '')); if (e.p === 0) toast(`<b>${CARD[X.DEV[e.c]][0]}</b>${CARD[X.DEV[e.c]][1]}`); break;
+      case 'knight': case 'roads': case 'plenty': case 'monopoly': say(`${w} played <b>${CARD[e.e][0]}</b>` + (e.e === 'plenty' ? ' ' + icons(e.res) : e.e === 'monopoly' ? ` and took ${e.n} ${ic(RES[e.r], 16)}` : '')); break;
+      case 'bank': say(`${w} traded ${e.k} ${ic(RES[e.give], 16)} for ${ic(RES[e.get], 16)} at the bank`); break;
+      case 'trade': say(`${w} traded ${icons(e.give)} to ${who(e.to)} for ${icons(e.get)}`); break;
+      case 'longest': say(e.p >= 0 ? `${w} ${v('take', 'takes')} the <b>Long Road</b> (+2)` : 'Nobody holds the Long Road now'); break;
+      case 'army': say(`${w} ${v('take', 'takes')} <b>Top Patrol</b> (+2)`); break;
+      case 'turn': if (e.p === 0) snd('turn'); break;
+      case 'win': say(`${w} ${v('win', 'wins')} the game`); snd(e.p === 0 ? 'win' : 'bad'); break;
+    } });
+  return r;
+}
+const snap = s => ({ vo: s.vo.slice(), vc: s.vc.slice(), eo: s.eo.slice(), robber: s.robber });
+function record(s, r, a, opening) {
+  if (!r) return; const rec = { turn: s.turn, r, snap: snap(s), a, hinted: !!G.hinted, retry: !!G.retrying }; if (opening) rec.st = JSON.stringify(s);
+  G.recs.push(rec); G.hinted = false; G.retrying = false;
+  if (!rec.hinted && !rec.retry) { if (r.title === 'Road and target' && r.score >= 68) track('goodroad'); if (r.cat === 'bandit' && r.score >= 84) track('greatbandit'); }
+  G.marks = P.D.settings.coach === 'live' && r.score < 95 && (r.best || r.chosen) ? 'last' : null; if (P.D.settings.coach === 'live') G.tab = 'coach';
+}
+function human(a) { // every player move goes through here
+  const s = G.s, op = s.phase === 'setupV' || s.phase === 'setupE'; let r = null, before = null;
+  try { r = C.rate(s, 0, a, G.pin); } catch (e) { console.error('coach', e); }
+  if (['settle', 'road', 'city'].includes(a.t)) before = JSON.stringify(s); else if (r || a.t === 'end') before = null;
+  const st = r ? X.clone(s) : null, res = apply(a); if (!res.ok) return false;
+  if (r) record(st, r, a, op && a.t === 'settle'); else if (a.t !== 'end') G.marks = null;
+  if (a.t === 'end' && !r) G.marks = null;
+  G.undo = before && !(op && a.t === 'road') && s.phase !== 'over' ? before : null;
+  if (a.t === 'city') track('city'); if (a.t === 'trade') track('trade');
+  G.mode = null; G.hint = null; if (s.free > 0) G.mode = 'road';
+  G.trade = null; persist(); render(); tick(); return true;
+}
+function actor() { const s = G.s; if (s.phase === 'discard') { const b = s.need.findIndex((x, i) => x && i > 0); return b > 0 ? b : 0; } return s.cur; }
+function tick() {
+  clearTimeout(tm); if (view !== 'game' || !G) return; const s = G.s;
+  if (s.phase === 'over') { tm = setTimeout(finish, 900); return; }
+  const p = actor(); if (p === 0) { if (s.phase === 'discard' && !G.disc) { G.disc = [0,0,0,0,0]; render(); } return; }
+  if (G.offer) return;
+  tm = setTimeout(() => botStep(p), s.phase === 'discard' ? 60 : s.phase[0] === 's' ? delay() * .7 : delay());
+}
+function botStep(p) {
+  const s = G.s, lv = s.p[p].bot; let a;
+  try { a = AI.decide(s, p, lv, G.mem[p]); } catch (e) { console.error('bot', e); a = s.phase === 'main' ? { t: 'end' } : null; }
+  if (!a) return;
+  if (a.t === 'offer') return botOffer(p, a);
+  const r = apply(a); if (!r.ok) { console.error('bot move refused', a, r.err); if (s.phase === 'main') apply({ t: 'end' }); }
+  G.undo = null; persist(); render(); tick();
+}
+function botOffer(p, a) {
+  const s = G.s, m = G.mem[p]; say(`${who(p)} offers ${icons(a.give)} for ${icons(a.get)}`);
+  if (P.D.settings.offers && X.has(s.p[0].res, a.get) && m.asked !== s.turn) { m.asked = s.turn; G.offer = { p, give: a.give, get: a.get }; snd('turn'); render(); return; }
+  otherBots(p, a); render(); tick();
+}
+function otherBots(p, a) { const s = G.s; for (let k = 1; k < s.n; k++) { const q = (p + k) % s.n; if (q !== 0 && AI.wantsTrade(s, q, p, a.get, a.give, s.p[q].bot)) { apply({ t: 'trade', to: q, give: a.give, get: a.get }); persist(); return; } } }
+function answer(yes) {
+  const o = G.offer, s = G.s; if (!o) return; G.offer = null; const r = C.rateTrade(s, 0, o.p, o.get, o.give, !yes), st = X.clone(s);
+  if (yes) { if (apply({ t: 'trade', to: 0, give: o.give, get: o.get }).ok) { record(st, r, { t: 'trade' }); track('trade'); } } else { if (r.score < 40) record(st, r, { t: 'trade' }); otherBots(o.p, o); }
+  persist(); render(); tick();
+}
+/* player's own trade offers */
+function propose() {
+  const s = G.s, t = G.trade; G.busy = true; t.replies = 'wait'; render();
+  setTimeout(() => { if (!G || G.trade !== t) return; G.busy = false; const key = q => q + '|' + t.give + '|' + t.get; G.no = G.no && G.no.turn === s.turn ? G.no : { turn: s.turn };
+    t.replies = s.p.map((_, q) => q).slice(1).map(q => { const lv = s.p[q].bot; if (!X.has(s.p[q].res, t.get)) return { q, ok: false, why: 'does not have that' };
+      if (!(key(q) in G.no)) G.no[key(q)] = !AI.wantsTrade(s, q, 0, t.get, t.give, lv); if (!G.no[key(q)]) return { q, ok: true };
+      for (let r = 0; r < 5; r++) { const g = t.give.slice(); g[r]++; if (t.get[r] || s.p[0].res[r] < g[r]) continue; if (AI.wantsTrade(s, q, 0, t.get, g, lv)) return { q, ok: false, counter: g }; }
+      return { q, ok: false, why: X.vp(s, 0, true) >= s.target - 2 && lv ? 'you are too close to winning' : 'not interested' }; });
+    render(); }, Math.min(500, delay()));
+}
+function primary() { if (view !== 'game' || !G) return; const s = G.s; if (s.cur !== 0 || G.offer || G.disc) return; if (s.phase === 'roll' && !s.free) human({ t: 'roll' }); else if (s.phase === 'main' && !s.free) { G.mode = null; human({ t: 'end' }); } }
+
+function spots() {
+  const s = G.s; if (s.cur !== 0 && !G.mode) return {}; if (s.phase === 'over') return {};
+  if (G.mode === 'target') return { v: AI.goals(s, 0).filter(g => g.kind === 'settle').map(g => g.v) };
+  if (s.cur !== 0) return {};
+  if (s.phase === 'setupV') return { v: X.settleSpots(s, 0) }; if (s.phase === 'setupE') return { e: X.roadSpots(s, 0) };
+  if (s.phase === 'robber' && !G.victim) return { h: X.T.hexes.map((_, i) => i).filter(i => i !== s.robber) };
+  if (s.free || G.mode === 'road') return { e: X.roadSpots(s, 0) }; if (G.mode === 'settle') return { v: X.settleSpots(s, 0) }; if (G.mode === 'city') return { v: X.citySpots(s, 0) };
+  return {};
+}
+function boardClick(k, i) {
+  if (view === 'drill') return answerDrill(i); if (view !== 'game' || !G) return; const s = G.s;
+  if (G.mode === 'target') { const r = C.rate(s, 0, { t: 'target', v: i }); G.pin = i; G.mode = null; record(s, r, { t: 'target', v: i }); G.undo = null; persist(); render(); return; }
+  if (k === 'v') return human({ t: s.phase === 'setupV' || G.mode === 'settle' ? 'settle' : 'city', v: i });
+  if (k === 'e') return human({ t: 'road', e: i });
+  const tg = X.robTargets(s, i, 0); if (tg.length > 1) { G.victim = { h: i, tg }; render(); } else human({ t: 'robber', h: i, who: tg.length ? tg[0] : -1 });
+}
+function marksOf(r, on) { if (!r || !on) return []; const o = []; const same = r.best && r.chosen && ['v', 'e', 'h'].every(k => r.best[k] === r.chosen[k]); if (r.best && !same) o.push(Object.assign({ kind: 'best' }, r.best)); if (r.chosen) o.push(Object.assign({ kind: same ? 'best' : 'you' }, r.chosen)); return o; }
+
+function prompt() {
+  const s = G.s; if (G.mode === 'target') return 'Mark the spot you are building toward'; if (s.phase === 'over') return s.winner === 0 ? 'You win!' : nm(s.winner) + ' wins';
+  if (s.phase === 'discard') return s.need[0] ? `Discard ${s.need[0]} cards` : 'Others are discarding'; if (s.cur !== 0) return `${nm(s.cur)} is playing`;
+  if (s.phase === 'setupV') return s.oi >= s.n ? 'Place your second settlement. It pays its resources right away.' : 'Place your first settlement'; if (s.phase === 'setupE') return 'Place a road from it'; if (s.phase === 'robber') return G.victim ? 'Steal from whom?' : 'Move the bandit';
+  if (s.free) return `Place ${s.free} free road${s.free > 1 ? 's' : ''}`; if (s.phase === 'roll') return 'Your turn. Roll the dice.'; if (G.mode) return { road: 'Choose where the road goes', settle: 'Choose a spot to settle', city: 'Choose a settlement to upgrade' }[G.mode]; return 'Build, trade or end your turn';
+}
+const die = n => `<svg viewBox="0 0 40 40" class="die"><rect x="1.500" y="1.500" width="37" height="37" rx="9"/>${[[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][n].map(i => `<circle cx="${11 + i % 3 * 9}" cy="${11 + Math.floor(i / 3) * 9}" r="3.300"/>`).join('')}</svg>`;
+
+function gameView() {
+  const s = G.s, me = s.p[0], my = s.cur === 0, main = my && s.phase === 'main' && !s.free, last = G.recs[G.recs.length - 1], live = P.D.settings.coach === 'live';
+  let marks = G.hint && G.hint.items[G.hint.on || 0] && G.hint.items[G.hint.on || 0].mark ? [Object.assign({ kind: 'best' }, G.hint.items[G.hint.on || 0].mark)] : marksOf(last && last.r, G.marks === 'last');
+  if (G.pin >= 0) { if (X.openSpot(s, G.pin)) marks = marks.concat([{ kind: 'pin', v: G.pin }]); else G.pin = -1; }
+  const board = B.draw(s, { spots: spots(), marks, rolled: G.rolled, fresh: G.fresh });
+  const hand = me.res.map((n, r) => `<button class="rc r-${RES[r]} ${n ? '' : 'none'}" data-a="hand:${r}" title="${cap(RES[r])}: ${n}" ${G.trade || G.disc ? '' : 'tabindex="-1"'}>${ic(RES[r], 26)}<b>${n}</b></button>`).join('');
+  const devs = X.DEV.map((d, i) => { const n = me.dev[i] + me.fresh[i]; if (!n) return ''; const can = i !== 1 && my && me.dev[i] && !s.played && !s.free && (s.phase === 'main' || s.phase === 'roll') && !(i > 2 && s.phase === 'roll' && 0); return `<button class="dc ${can ? '' : 'off'}" ${can ? `data-a="dev:${d}"` : ''} title="${CARD[d][1]}${me.fresh[i] && !me.dev[i] && i !== 1 ? ' Playable from your next turn.' : ''}">${CARD[d][0]}${n > 1 ? ` <b>×${n}</b>` : ''}</button>`; }).join('');
+  const bld = [['road', 'Road', me.rl, X.roadSpots], ['settle', 'Settlement', me.sl, X.settleSpots], ['city', 'City', me.cl, X.citySpots]].map(([k, n, left, f]) => { const ok = main && left && X.has(me.res, X.COST[k]) && f(s, 0).length; return `<button class="bb ${G.mode === k ? 'on' : ''}" ${ok ? '' : 'disabled'} data-a="mode:${k}" title="${n}: ${COSTS[k]}. ${left} left.">${bicon(k)}<span>${n}</span><small>${left}</small></button>`; }).join('') +
+    `<button class="bb" ${main && s.deck.length && X.has(me.res, X.COST.dev) ? '' : 'disabled'} data-a="buy" title="Charter card: ${COSTS.dev}. ${s.deck.length} left.">${ic('card', 26)}<span>Card</span><small>${s.deck.length}</small></button><button class="bb ${G.trade ? 'on' : ''}" ${main && sum(me.res) ? '' : 'disabled'} data-a="trade" title="Trade with players or the bank">${ic('any', 26)}<span>Trade</span></button>`;
+  const prim = my && s.phase === 'roll' && !s.free ? '<button class="btn pri big" data-a="primary">Roll dice</button>' : `<button class="btn pri big" data-a="primary" ${main ? '' : 'disabled'}>End turn</button>`;
+  const pl = s.p.map((q, i) => { const n = sum(q.res), g = G.gains[i]; return `<div class="pl ${s.cur === i ? 'cur' : ''}"><i class="chip" style="background:${B.PCOL[i]}"></i><div class="pn"><b>${esc(q.name)}</b><span>${q.bot == null ? (q.name === 'You' ? '' : 'You') : AI.LEVELS[q.bot].name}</span></div><div class="pg">${g ? icons(g) : ''}</div><div class="ps"><span title="Resource cards" class="${n > 7 ? 'warn' : ''}">${n}<small>cards</small></span><span title="Charter cards">${sum(q.dev) + sum(q.fresh)}<small>charter</small></span><span title="Patrols played" class="${s.la === i ? 'held' : ''}">${q.knights}<small>patrol</small></span><span title="Longest road" class="${s.lr === i ? 'held' : ''}">${q.len}<small>road</small></span></div><strong title="${i ? 'Visible points' : 'Points'}">${X.vp(s, i, i > 0)}</strong></div>`; }).join('');
+  return `<div class="game"><section class="sea"><div class="top"><button class="btn ghost sm" data-a="leave">‹ Menu</button><div class="prompt ${my || G.mode === 'target' ? 'me' : ''}">${prompt()}</div><span class="round">Round ${Math.max(1, Math.ceil(s.turn / s.n))} · first to ${s.target}</span></div><div class="bw">${board}${s.dice ? `<div class="dice" aria-label="Rolled ${s.dice[0] + s.dice[1]}">${die(s.dice[0])}${die(s.dice[1])}</div>` : ''}${pop()}</div>
+    <div class="dock"><div class="hand">${hand}</div>${devs ? `<div class="devs">${devs}</div>` : ''}<div class="builds">${bld}</div>${prim}</div></section>
+    <aside class="rail"><div class="pls">${pl}</div><div class="tabs"><button data-a="tab:coach" class="${G.tab === 'coach' ? 'on' : ''}">Coach</button><button data-a="tab:log" class="${G.tab === 'log' ? 'on' : ''}">Log</button><button data-a="tab:bank" class="${G.tab === 'bank' ? 'on' : ''}">Bank</button></div><div class="feed">${G.tab === 'log' ? `<ol class="log">${G.log.slice(-60).reverse().map(l => `<li>${l}</li>`).join('')}</ol>` : G.tab === 'bank' ? bankTab() : coachTab(last, live)}</div></aside></div>`;
+}
+const bicon = k => k === 'road' ? `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 19L19 5" stroke="${B.PCOL[0]}" stroke-width="5" stroke-linecap="round"/></svg>` : k === 'settle' ? `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 21V11l8-7 8 7v10z" fill="${B.PCOL[0]}"/><path d="M10 21v-6h4v6z" fill="#fff"/></svg>` : `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M2 21V12l5-5 5 5V4l2-2h6l2 2v17z" fill="${B.PCOL[0]}"/><path d="M15 6h2v3h-2zM15 12h2v3h-2zM5 15h4v6H5z" fill="#fff"/></svg>`;
+function bankTab() { const s = G.s, rt = X.rates(s, 0); return `<div class="bank">${RES.map((r, i) => `<div>${ic(r, 22)}<span>${cap(r)}</span><b>${s.bank[i]} left</b><em>you pay ${rt[i]}:1</em></div>`).join('')}<div>${ic('card', 22)}<span>Charter cards</span><b>${s.deck.length} left</b><em></em></div></div><p class="tip">Harbors lower your rate. Build on one to use it.</p>`; }
+function card(rec, o) { const r = rec.r; o = o || {}; return `<article class="rate g-${r.grade}"><header>${badge(r.score, 1)}<div><h3>${r.title}</h3><span>${r.label}${r.rank && r.of > 1 ? `, ranked ${r.rank} of ${r.of}` : ''}${rec.hinted ? ', with a hint' : rec.retry ? ', retry' : ''}</span></div></header>${r.lines.map(l => `<p>${esc(l)}</p>`).join('')}${r.lesson && (r.score < 84 || o.full) ? `<p class="lesson">${r.lesson}</p>` : ''}${o.extra || ''}</article>`; }
+function coachTab(last, live) {
+  const s = G.s, my = s.cur === 0 || (s.phase === 'discard' && s.need[0]), h = G.hint; let o = '';
+  if (h) o += `<article class="hint"><h3>${h.title}</h3>${h.items.map((x, i) => `<button data-a="hintsel:${i}" class="${(h.on || 0) === i ? 'on' : ''}"><b>${esc(cap(x.name))}</b><span>${esc(x.note)}</span></button>`).join('')}</article>`;
+  const canPin = s.turn > 0 && s.phase !== 'over' && !G.offer && s.p[0].sl > 0 && (s.cur === 0 && ['main', 'roll'].includes(s.phase)) && !s.free;
+  o = `<div class="ctools"><button class="btn sm" data-a="hint" ${my && s.phase !== 'over' ? '' : 'disabled'}>Hint</button><button class="btn sm ${G.mode === 'target' ? 'on' : ''}" data-a="target" ${canPin ? '' : 'disabled'}>${G.pin >= 0 ? 'Change target' : 'Mark target'}</button></div>` + o;
+  if (!live) return o + `<p class="tip">The coach is taking notes. You will see every rating after the game.</p>`;
+  if (!last) return o + `<p class="tip">${h ? '' : 'Make a move and the coach will rate it here: your settlements, the spot you build toward, city upgrades, bandit moves, trades and discards.'}</p>`;
+  const same = last.r.best && last.r.chosen, ex = `<div class="acts">${last.r.best || last.r.chosen ? `<button class="link" data-a="marks">${G.marks === 'last' ? 'Hide on island' : 'Show on island'}</button>` : ''}${G.undo && last.r.score < 84 ? '<button class="link" data-a="retry">Take back and try again</button>' : ''}</div>`;
+  return o + card(last, { extra: ex }) + (G.recs.length > 1 ? `<div class="prev">${G.recs.slice(0, -1).reverse().slice(0, 12).map(x => `<details><summary>${badge(x.r.score)}<span>${x.r.title}</span><small>${x.turn ? 'round ' + Math.ceil(x.turn / s.n) : 'opening'}</small></summary>${x.r.lines.map(l => `<p>${esc(l)}</p>`).join('')}</details>`).join('')}</div>` : '');
+}
+function stepper(kind, arr, max) { return `<div class="steps">${RES.map((r, i) => `<div class="st"><button data-a="${kind}:${i}:1" ${max && arr[i] >= max[i] ? 'disabled' : ''} aria-label="More ${r}">+</button><span class="r-${r} ${arr[i] ? 'has' : ''}">${ic(r, 24)}<b>${arr[i]}</b></span><button data-a="${kind}:${i}:-1" ${arr[i] ? '' : 'disabled'} aria-label="Less ${r}">−</button></div>`).join('')}</div>`; }
+function bankDeal() { const s = G.s, t = G.trade, i = t.give.findIndex(x => x), n = sum(t.get); if (i < 0 || !n || t.give.filter(x => x).length !== 1 || t.get[i]) return null; return t.give[i] === X.rates(s, 0)[i] * n && t.get.every((k, r) => s.bank[r] >= k) ? { give: i } : null; }
+function pop() {
+  const s = G.s; let b = '';
+  if (G.offer) { const o = G.offer; b = `<h3>${who(o.p)} wants to trade</h3><div class="deal"><div><small>You get</small>${icons(o.give)}</div><div><small>You give</small>${icons(o.get)}</div></div><div class="row"><button class="btn pri" data-a="answer:1">Accept</button><button class="btn" data-a="answer:0">Decline</button></div>`; }
+  else if (G.disc && s.need[0]) { const n = sum(G.disc); b = `<h3>A 7 was rolled. Discard ${s.need[0]} of your ${sum(s.p[0].res)} cards.</h3>${stepper('disc', G.disc, s.p[0].res)}<div class="row"><button class="btn pri" data-a="discard" ${n === s.need[0] ? '' : 'disabled'}>Discard ${n} of ${s.need[0]}</button></div>`; }
+  else if (G.victim) b = `<h3>Steal a card from</h3><div class="row">${G.victim.tg.map(q => `<button class="btn" data-a="steal:${q}"><i class="chip" style="background:${B.PCOL[q]}"></i>${nm(q)} (${sum(s.p[q].res)} cards, ${X.vp(s, q, true)} points)</button>`).join('')}<button class="btn ghost" data-a="unvictim">Back</button></div>`;
+  else if (G.pick) { const k = G.pick; b = k.kind === 'monopoly' ? `<h3>Embargo: which resource?</h3><div class="row">${RES.map((r, i) => `<button class="btn" data-a="mono:${i}">${ic(r, 22)}${cap(r)}</button>`).join('')}</div><button class="btn ghost" data-a="unpick">Cancel</button>` : `<h3>Windfall: take 2 resources</h3>${stepper('plenty', k.res, sum(k.res) >= 2 ? k.res : s.bank)}<div class="row"><button class="btn pri" data-a="plentygo" ${sum(k.res) === 2 ? '' : 'disabled'}>Take them</button><button class="btn ghost" data-a="unpick">Cancel</button></div>`; }
+  else if (G.trade) { const t = G.trade, ok = sum(t.give) && sum(t.get), bd = bankDeal();
+    b = `<h3>Trade</h3><div class="tw"><div><small>You give</small>${stepper('give', t.give, s.p[0].res.map((n, i) => t.get[i] ? 0 : n))}</div><div><small>You get</small>${stepper('get', t.get, t.give.map(n => n ? 0 : 9))}</div></div><div class="row"><button class="btn pri" data-a="propose" ${ok && !G.busy ? '' : 'disabled'}>Offer to players</button><button class="btn" data-a="bankgo" ${bd ? '' : 'disabled'}>Trade with bank</button><button class="btn ghost" data-a="trade">Close</button></div>${t.replies === 'wait' ? '<p class="tip">Waiting for answers…</p>' : t.replies ? `<div class="replies">${t.replies.map(r => `<div>${who(r.q)}${r.ok ? `<button class="btn sm pri" data-a="deal:${r.q}">Accept deal</button>` : r.counter ? `<span>wants ${icons(r.counter)}</span><button class="btn sm" data-a="counter:${r.q}">Agree</button>` : `<span>${r.why}</span>`}</div>`).join('')}</div>` : `<p class="tip">Your bank rates: ${X.rates(s, 0).map((k, i) => RES[i] + ' ' + k + ':1').join(', ')}.</p>`}`; }
+  else if (G.help) b = `<h3>Leave this game?</h3><p>It is saved. You can continue it from the menu.</p><div class="row"><button class="btn pri" data-a="go:home">Save and leave</button><button class="btn" data-a="unhelp">Keep playing</button></div>`;
+  return b ? `<div class="pop">${b}</div>` : '';
+}
+
+/* ---------- end of game ---------- */
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+function finish() {
+  const s = G.s, won = s.winner === 0, pts = s.p.map((_, i) => X.vp(s, i)), place = 1 + pts.filter((v, i) => i && (v > pts[0] || i === s.winner)).length, cnt = G.recs.filter(r => !r.hinted && !r.retry), cats = {};
+  Object.keys(C.CATS).forEach(k => { const a = cnt.filter(r => r.r.cat === k).map(r => r.r.score); if (a.length) { cats[k] = Math.round(mean(a)); a.forEach(q => P.skill(k, q)); } });
+  const acc = cnt.length ? Math.round(mean(Object.values(cats))) : null, lv = s.p.slice(1).map(q => q.bot), al = mean(lv), out = [], x0 = P.D.xp;
+  const xp = [['Finished the game', 30], [`${pts[0]} points`, pts[0] * 3]]; if (won) xp.push(['Victory', Math.round([40, 70, 110, 160][Math.floor(al)] + (al % 1) * 40)]); if (acc != null) xp.push([`Decision score ${acc}`, Math.round(acc * .5)]);
+  P.addXP(xp.reduce((a, x) => a + x[1], 0), out);
+  const t = (e, n) => out.push(...P.track(e, n)); t('game'); if (won) t('win'); if (pts[0] >= 8) t('eight'); if (lv.some(l => l >= 2)) t('hardbot'); if (acc >= 80) t('acc80'); if (s.lr === 0 || s.la === 0) t('award'); if (G.island) { t('island'); P.daily().island = true; }
+  const op = cnt.filter(r => / settlement$/.test(r.r.title) && r.r.cat === 'opening'); if (op.length === 2 && op.every(r => r.r.score >= 85)) t('open85');
+  Rv = { id: Date.now(), date: P.today(), won, place, pts, lv, acc, cats, xp, gained: P.D.xp - x0, hex: s.hex, ports: s.ports, turns: Math.ceil(s.turn / s.n), hist: s.hist, target: s.target,
+    p: s.p.map((q, i) => ({ name: q.name, bot: q.bot, vp: pts[i], got: q.act, exp: q.exp, blocked: q.blocked, lost: q.lost, stolen: q.stolen })), recs: G.recs.map(r => ({ turn: r.turn, r: r.r, snap: r.snap, hinted: r.hinted, retry: r.retry, st: r.st, a: r.st ? r.a : undefined })), final: snap(s), at: 0 };
+  P.D.games.push({ id: Rv.id, date: Rv.date, won, place, vp: pts[0], lv, acc, xp: Rv.gained, turns: Rv.turns }); if (P.D.games.length > 300) P.D.games.shift();
+  P.D.reviews.unshift(Rv); P.D.reviews = P.D.reviews.slice(0, 6); P.D.game = null; G = null; P.save(true); go('review'); notify(out);
+}
+function reviewView() {
+  const R = Rv; if (!R) return '<p>No game to review yet.</p>'; const n = R.recs.length, cur = R.recs[R.at], s = { hex: R.hex, ports: R.ports }; const nmE = i => i ? esc(R.p[i].name) : 'You';
+  const w = R.p.findIndex((q, i) => R.won ? i === 0 : i && q.vp >= R.target), me = R.p[0], luck = me.got + me.blocked - me.exp;
+  const worst = R.recs.map((r, i) => [r.r.score, i]).filter(x => x[0] < 60 && !R.recs[x[1]].retry).sort((a, b) => a[0] - b[0]).slice(0, 3);
+  return `<section class="res"><div class="resh"><h1>${R.won ? 'You won' : `${nmE(w < 0 ? 1 : w)} won. You came ${['', 'first', 'second', 'third', 'fourth'][R.place]}.`}</h1><p>${R.pts[0]} points in ${R.turns} rounds. ${R.acc == null ? '' : `Decision score <b>${R.acc}</b>.`} <b>+${R.gained} XP</b> <span class="mut">(${R.xp.map(x => x[0] + ' +' + x[1]).join(', ')}${R.gained > R.xp.reduce((a, x) => a + x[1], 0) ? ', daily tasks' : ''})</span></p></div><button class="btn pri" data-a="start">Play again</button><button class="btn" data-a="go:home">Menu</button></section>
+  <div class="rv"><section class="rvb">${B.draw(Object.assign(s, cur ? cur.snap : R.final), { marks: cur ? marksOf(cur.r, true) : [] })}<div class="legend"><span><i class="k you"></i>your choice</span><span><i class="k best"></i>coach’s pick</span></div></section>
+  <section class="rvs">${cur ? `<div class="step"><button class="btn sm" data-a="rv:${R.at - 1}" ${R.at ? '' : 'disabled'}>‹ Previous</button><span>Decision ${R.at + 1} of ${n}, ${cur.turn ? 'round ' + Math.ceil(cur.turn / R.p.length) : 'opening'}</span><button class="btn sm" data-a="rv:${R.at + 1}" ${R.at < n - 1 ? '' : 'disabled'}>Next ›</button></div>${card(cur, { full: 1, extra: cur.st && cur.r.best.v !== cur.r.chosen.v ? simBox('rv', cur) : '' })}` : ''}
+  ${worst.length ? `<h2>Learn from these first</h2><div class="worst">${worst.map(([q, i]) => `<button data-a="rv:${i}">${badge(q)}<span>${R.recs[i].r.title}</span></button>`).join('')}</div>` : ''}
+  <h2>All decisions</h2><div class="feed strip">${R.recs.map((r, i) => `<button data-a="rv:${i}" class="g-${r.r.grade} ${i === R.at ? 'on' : ''}" title="${r.r.title}: ${r.r.score}">${r.r.score}</button>`).join('')}</div></section></div>
+  <div class="cols3"><section><h2>By skill</h2>${Object.keys(R.cats).map(k => `<div class="skill"><span>${C.CATS[k]}</span><i><u style="width:${R.cats[k]}%"></u></i><b>${R.cats[k]}</b></div>`).join('')}</section><section><h2>Dice</h2>${diceChart(R.hist)}</section><section><h2>Luck</h2><p class="lk"><b>${luck >= 0 ? '+' : '−'}${Math.abs(luck).toFixed(1)}</b> cards against the odds. ${Math.abs(luck) < 4 ? 'The dice were fair to you.' : luck > 0 ? 'The dice helped you.' : 'The dice were against you.'}</p><table><tr><th></th><th>Points</th><th>Cards rolled</th><th>Expected</th><th>Blocked</th></tr>${R.p.map((q, i) => `<tr><td><i class="chip" style="background:${B.PCOL[i]}"></i>${nmE(i)}</td><td>${q.vp}</td><td>${q.got}</td><td>${q.exp.toFixed(0)}</td><td>${q.blocked}</td></tr>`).join('')}</table></section></div>`;
+}
+function diceChart(h) { const n = sum(h), m = Math.max(...h, ...X.PIPS.map((k, i) => (i === 7 ? 6 : k) / 36 * n)) || 1; let o = ''; for (let i = 2; i < 13; i++) { const e = (i === 7 ? 6 : X.PIPS[i]) / 36 * n; o += `<div class="db" title="${i}: rolled ${h[i]} times, expected ${e.toFixed(1)}"><b>${h[i]}</b><div><u style="height:${h[i] / m * 100}%"></u><s style="bottom:${e / m * 100}%"></s></div><span>${i}</span></div>`; } return `<div class="dc2">${o}</div><p class="tip">Bars: rolls in this game. Line: what the odds predict.</p>`; }
+
+/* ---------- simulation check ---------- */
+let sim = null;
+function simBox(k, o) { const S = sim && sim.o === o ? sim : null; if (!S) return `<div class="acts"><button class="link" data-a="sim:${k}">Test it: play both options out 150 times</button></div>`;
+  const pc = x => Math.round(100 * x.w / Math.max(1, x.n)), a = pc(S.a), b = pc(S.b), mg = Math.round(196 * Math.sqrt(.25 / Math.max(1, S.a.n)));
+  return `<div class="sim"><div><span>Your spot</span><i><u style="width:${a}%"></u></i><b>${a}%</b></div><div><span>Coach’s spot</span><i><u style="width:${b}%"></u></i><b>${b}%</b></div><p class="tip">${S.done ? `Wins when Skilled bots play all sides, ${S.a.n} games each. ${Math.abs(a - b) <= mg * 1.4 ? 'The gap is within chance, so treat the two as close.' : a > b ? 'Your spot did better here. The coach’s estimate is not perfect.' : 'The coach’s spot holds up.'}` : `Playing game ${S.a.n + S.b.n} of 300…`}</p></div>`; }
+function runSim(o) { const st = JSON.parse(o.st), c = { o, a: { w: 0, n: 0 }, b: { w: 0, n: 0 }, done: false }; sim = c; const A1 = { t: 'settle', v: o.r.chosen.v }, A2 = { t: 'settle', v: o.r.best.v };
+  const go2 = () => { if (sim !== c || (view !== 'review' && view !== 'drill')) return; const t = performance.now(); while (performance.now() - t < 60 && c.a.n < 150) { c.a.w += C.rollout(st, 0, A1, c.a.n + 1) ? 1 : 0; c.a.n++; c.b.w += C.rollout(st, 0, A2, c.b.n + 1) ? 1 : 0; c.b.n++; } c.done = c.a.n >= 150; const el = $('.sim'); if (el) el.outerHTML = simBox('', o); if (!c.done) setTimeout(go2, 12); };
+  render(); setTimeout(go2, 20); }
+
+/* ---------- drills ---------- */
+function newDrill(kind) { const d = C.drill(kind, (Math.random() * 1e9) | 0, ['You', 'Mara', 'Otto', 'Ines']); Dr = Object.assign({ res: null, count: Dr ? Dr.count : 0, tot: Dr ? Dr.tot : 0 }, d, { kind }); sim = null; }
+function answerDrill(i) { if (!Dr || Dr.res) return; const r = C.rateDrill(Dr, i); Dr.res = { r, st: Dr.kind === 'opening' ? JSON.stringify(Dr.s) : null }; Dr.count++; Dr.tot += r.score; P.D.totals.drills++; P.skill(r.cat, r.score); const x = 2 + Math.round(r.score / 12), out = []; P.addXP(x, out); notify(out); Dr.xp = x; track('drill'); if (r.score >= 90) track('drill90'); snd(r.score >= 68 ? 'good' : 'place'); render(); }
+function drillView() {
+  const d = Dr, k = C.DRILLS[d.kind], s = d.s, sp = d.res ? {} : d.kind === 'bandit' ? { h: d.opts } : { v: d.opts };
+  return `<div class="rv"><section class="rvb">${B.draw(s, { spots: sp, marks: d.res ? marksOf(d.res.r, true) : [] })}<div class="legend">${s.p.map((q, i) => `<span><i class="chip" style="background:${B.PCOL[i]}"></i>${i ? q.name : 'You'}${s.turn ? ` ${X.vp(s, i, true)} pts, ${sum(q.res)} cards` : ''}</span>`).join('')}</div></section>
+  <section class="rvs"><div class="kinds">${Object.keys(C.DRILLS).map(x => `<button data-a="kind:${x}" class="${x === d.kind ? 'on' : ''}"><b>${C.DRILLS[x].name}</b><span>${C.DRILLS[x].about}</span></button>`).join('')}</div><h1>${k.ask}</h1>${s.turn && d.kind !== 'bandit' ? `<p class="lead">Your hand: ${icons(s.p[0].res) || 'empty'}</p>` : ''}${d.res ? card(d.res, { full: 1, extra: `<ol class="alts">${d.res.r.alts.map(a => `<li><b>${esc(cap(a.name))}</b><span>${esc(a.note)}</span></li>`).join('')}</ol>${d.res.st && d.res.r.best.v !== d.res.r.chosen.v ? simBox('dr', d.res) : ''}` }) + `<div class="row"><button class="btn pri big" data-a="next">Next position</button><span class="mut">+${d.xp} XP</span></div>` : '<p class="tip">Click a highlighted spot on the island. No timer, so count the dots.</p>'}${d.count ? `<p class="tip">This session: ${d.count} solved, average ${Math.round(d.tot / d.count)}.</p>` : ''}</section></div>`;
+}
+
+/* ---------- progress, help, settings ---------- */
+function progressView() {
+  const D = P.D, L = P.level(D.xp), nx = P.nextTitle(L.l), gs = D.games, wins = gs.filter(g => g.won).length, a = gs.filter(g => g.acc != null).slice(-30);
+  const by = [0,1,2,3].map(l => { const x = gs.filter(g => Math.max(...g.lv) === l); return [AI.LEVELS[l].name, x.filter(g => g.won).length, x.length]; });
+  return `<div class="lvhead"><div class="ring" style="--p:${L.into / L.need * 100}"><b>${L.l}</b></div><div><h1>${L.title}</h1><p>${L.need - L.into} XP to level ${L.l + 1}${nx ? `. Next title: ${nx[1]} at level ${nx[0]}` : ''}.</p></div><dl><div><dt>Games</dt><dd>${gs.length}</dd></div><div><dt>Wins</dt><dd>${wins}</dd></div><div><dt>Drills</dt><dd>${D.totals.drills}</dd></div><div><dt>Best streak</dt><dd>${D.streak.best}</dd></div></dl></div>
+  <div class="cols"><section><h2>Decision score by game</h2>${a.length > 1 ? line(a) : '<p class="tip">Finish two games to see your trend.</p>'}<h2>Games</h2>${gs.length ? `<table class="hist"><tr><th>Date</th><th>Result</th><th>Points</th><th>Bots</th><th>Score</th><th>XP</th><th></th></tr>${gs.slice().reverse().slice(0, 25).map(g => `<tr><td>${g.date}</td><td>${g.won ? 'Won' : ['', '1st', '2nd', '3rd', '4th'][g.place]}</td><td>${g.vp}</td><td>${g.lv.map(l => AI.LEVELS[l].name).join(', ')}</td><td>${g.acc == null ? '–' : badge(g.acc)}</td><td>+${g.xp}</td><td>${D.reviews.some(r => r.id === g.id) ? `<button class="link" data-a="open:${g.id}">Review</button>` : ''}</td></tr>`).join('')}</table><p class="tip">Full reviews are kept for your last 6 games.</p>` : '<p class="tip">No games yet.</p>'}</section>
+  <aside class="side"><section><h2>Skills</h2>${Object.keys(C.CATS).map(k => { const q = P.skillAvg(k); return `<div class="skill"><span>${C.CATS[k]}</span><i><u style="width:${q || 0}%"></u></i><b>${q == null ? '–' : q}</b></div>`; }).join('')}<p class="tip">Average of your last 40 rated decisions in each skill.</p></section><section><h2>Wins by toughest bot</h2>${by.map(b => `<div class="skill"><span>${b[0]}</span><i><u style="width:${b[2] ? b[1] / b[2] * 100 : 0}%"></u></i><b>${b[1]}/${b[2]}</b></div>`).join('')}</section><section><h2>Daily tasks</h2>${taskList(P.daily())}</section></aside></div>`;
+}
+function line(a) { const W = 640, H = 190, x = i => 34 + i * (W - 60) / (a.length - 1), y = q => 12 + (100 - q) * (H - 40) / 100; return `<svg class="line" viewBox="0 0 ${W} ${H}" role="img" aria-label="Decision score by game">${[0, 50, 100].map(q => `<line x1="34" x2="${W - 26}" y1="${y(q)}" y2="${y(q)}" class="gr"/><text x="26" y="${y(q) + 4}" text-anchor="end">${q}</text>`).join('')}<polyline points="${a.map((g, i) => x(i) + ',' + y(g.acc)).join(' ')}"/>${a.map((g, i) => `<g class="pt"><circle cx="${x(i)}" cy="${y(g.acc)}" r="14" fill="transparent"/><circle class="d" cx="${x(i)}" cy="${y(g.acc)}" r="4.500"/><title>${g.date}: score ${g.acc}, ${g.won ? 'won' : 'place ' + g.place}</title></g>`).join('')}<text x="${x(a.length - 1)}" y="${y(a[a.length - 1].acc) - 12}" text-anchor="end" class="lbl">${a[a.length - 1].acc}</text></svg>`; }
+function helpView() { return `<article class="doc"><h1>How to play</h1><p>Be the first to reach 10 points. Settlements are worth 1, cities 2. The Long Road (5 or more connected roads) and Top Patrol (3 or more patrols played) are worth 2 each. Landmark cards are worth 1.</p><h2>Your turn</h2><ol><li>Roll the dice. Every settlement next to a hex with that number earns 1 resource, every city 2.</li><li>Trade with players, or with the bank at 4:1. Harbors improve that to 3:1 or 2:1.</li><li>Build, then end your turn.</li></ol><h2>Costs</h2><table class="hist">${[['Road', 'road'], ['Settlement', 'settle'], ['City', 'city'], ['Charter card', 'dev']].map(([n, k]) => `<tr><td>${n}</td><td>${icons(X.COST[k])}</td></tr>`).join('')}</table><p>Settlements must be at least two edges apart from every other settlement and connect to your own road.</p><h2>Rolling a 7</h2><p>Anyone with more than 7 cards discards half. The roller moves the bandit, which blocks a hex, and steals a card from a neighbour.</p><h2>Charter cards</h2><table class="hist">${X.DEV.map(d => `<tr><td>${CARD[d][0]}</td><td>${CARD[d][1]}</td></tr>`).join('')}</table><p>You can play one per turn, but not on the turn you bought it.</p><h2>How the coach rates</h2><p>For each decision the coach scores every legal option and compares yours with the best. It counts dots, how scarce a resource is on this island, which resources and numbers you already have, harbors, room to grow, how many turns a plan takes, how close rivals are, who can pay first, and whether a road right now would lock them out of a spot. Dots are the small marks under each number: one dot is one of the 36 dice combinations. The weights were tuned by letting bots play thousands of games. The coach is a strong guide, not a perfect one.</p><h2>Shortcuts</h2><p><kbd>Space</kbd> roll or end turn, <kbd>R</kbd> road, <kbd>S</kbd> settlement, <kbd>C</kbd> city, <kbd>D</kbd> charter card, <kbd>T</kbd> trade, <kbd>H</kbd> hint, <kbd>Esc</kbd> cancel. In a review, use the arrow keys.</p></article>`; }
+function settingsView() { const S = P.D.settings; return `<article class="doc"><h1>Settings</h1><div class="optrow"><label for="nm">Your name</label><input id="nm" maxlength="14" value="${esc(P.D.name)}"></div><div class="optrow"><label>Bot speed</label>${seg('speed', S.speed, [['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']])}</div><div class="optrow"><label>Coach</label>${seg('coach', S.coach, [['live', 'After every move'], ['after', 'After the game']])}</div><div class="optrow"><label>Sound</label>${seg('sound', S.sound, [[true, 'On'], [false, 'Off']])}</div><div class="optrow"><label>Bots offer you trades</label>${seg('offers', S.offers, [[true, 'On'], [false, 'Off']])}</div><h2>Your data</h2><p>Everything is stored on this computer. Nothing is sent anywhere.</p>${settingsView.ask ? '<p><b>Delete all levels, games and skills?</b> This cannot be undone.</p><div class="row"><button class="btn danger" data-a="reset:1">Delete everything</button><button class="btn" data-a="reset:0">Keep it</button></div>' : '<button class="btn" data-a="reset">Reset progress</button>'}</article>`; }
+
+/* ---------- input ---------- */
+const bump = (a, i, d, mx) => { a[i] = Math.max(0, Math.min(mx == null ? 19 : mx, a[i] + d)); };
+const on = {
+  go: v => go(v), start: k => start(k === 'island'), resume: () => { G = P.D.game; ui(); if (G.s.free) G.mode = 'road'; go('game'); }, drop: () => { P.D.game = null; G = null; P.save(); render(); },
+  leave: () => { G.help = true; render(); }, unhelp: () => { G.help = false; render(); }, tab: t => { G.tab = t; render(); }, primary,
+  mode: m => { G.mode = G.mode === m ? null : m; G.trade = null; G.marks = null; G.hint = null; render(); }, buy: () => human({ t: 'dev' }),
+  hint: () => { if (G.hint) G.hint = null; else { G.hint = C.hint(G.s, 0); G.hinted = true; G.tab = 'coach'; } render(); }, hintsel: i => { G.hint.on = +i; render(); },
+  target: () => { G.mode = G.mode === 'target' ? null : 'target'; G.marks = null; G.hint = null; render(); }, marks: () => { G.marks = G.marks ? null : 'last'; render(); },
+  retry: () => { if (!G.undo) return; const n = G.recs.length; G.s = JSON.parse(G.undo); G.undo = null; G.retrying = true; G.marks = null; G.fresh = {}; say('You took the move back'); if (G.s.phase === 'main') G.mode = null; persist(); render(); },
+  trade: () => { G.trade = G.trade ? null : { give: [0,0,0,0,0], get: [0,0,0,0,0] }; G.mode = null; render(); },
+  give: (i, d) => { bump(G.trade.give, i, +d, G.s.p[0].res[i]); G.trade.replies = null; render(); }, get: (i, d) => { bump(G.trade.get, i, +d); G.trade.replies = null; render(); }, propose,
+  deal: q => { const t = G.trade; human({ t: 'trade', to: +q, give: t.give, get: t.get }); }, counter: q => { const t = G.trade; human({ t: 'trade', to: +q, give: t.replies.find(r => r.q === +q).counter, get: t.get }); },
+  bankgo: () => { const b = bankDeal(), t = G.trade, l = []; if (!b) return; t.get.forEach((n, r) => { while (n--) l.push(r); }); l.forEach(r => human({ t: 'bank', give: b.give, get: r })); },
+  hand: i => { if (G.trade && !G.trade.get[i]) on.give(i, 1); else if (G.disc) on.disc(i, 1); }, disc: (i, d) => { if (+d > 0 && sum(G.disc) >= G.s.need[0]) return; bump(G.disc, i, +d, G.s.p[0].res[i]); render(); },
+  discard: () => { const d = G.disc; G.disc = null; human({ t: 'discard', p: 0, res: d }); }, answer: y => answer(y === '1'),
+  steal: q => { const h = G.victim.h; G.victim = null; human({ t: 'robber', h, who: +q }); }, unvictim: () => { G.victim = null; render(); },
+  dev: k => { if (k === 'monopoly' || k === 'plenty') { G.pick = { kind: k, res: [0,0,0,0,0] }; G.trade = null; render(); } else human({ t: k }); }, unpick: () => { G.pick = null; render(); }, mono: r => { G.pick = null; human({ t: 'monopoly', r: +r }); },
+  plenty: (i, d) => { if (+d > 0 && sum(G.pick.res) >= 2) return; bump(G.pick.res, i, +d); render(); }, plentygo: () => { const r = G.pick.res; G.pick = null; human({ t: 'plenty', res: r }); },
+  rv: i => { if (i >= 0 && i < Rv.recs.length) { Rv.at = +i; sim = null; render(); } }, open: id => { Rv = P.D.reviews.find(r => r.id === +id); go('review'); }, sim: k => runSim(k === 'rv' ? Rv.recs[Rv.at] : Dr.res),
+  kind: k => { newDrill(k); render(); }, next: () => { newDrill(Dr.kind); render(); },
+  reset: k => { if (k === '1') { P.reset(); G = Rv = null; settingsView.ask = false; } else settingsView.ask = k !== '0'; render(); }
+};
+const setS = (k, v) => { P.D.settings[k] = v === 'true' ? true : v === 'false' ? false : v; P.save(); render(); }, setU = (k, v) => { P.D.setup[k] = isNaN(+v) ? v : +v; P.save(); render(); };
+['speed', 'coach', 'sound', 'offers'].forEach(k => { on[k] = v => setS(k, v); }); ['map', 'target2', 'dice'].forEach(k => { on[k] = v => setU(k, v); });
+[0, 1, 2].forEach(i => { on['bot' + i] = v => { P.D.setup.bots[i] = v === 'x' ? null : +v; P.save(); render(); }; });
+const tgt = on.target; on.target = v => v ? setU('target', v) : tgt();
+document.addEventListener('click', e => { const sp = e.target.closest('.sv,.se,.sh'); if (sp) { const k = sp.classList[0][1]; return boardClick(k, +sp.dataset[k]); } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [f, ...x] = b.dataset.a.split(':'); if (on[f]) on[f](...x); });
+document.addEventListener('change', e => { if (e.target.id === 'nm') { P.D.name = e.target.value.trim() || 'You'; P.save(); } });
+document.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
+  if (view === 'review' && Rv) { if (k === 'arrowright') on.rv(Rv.at + 1); if (k === 'arrowleft') on.rv(Rv.at - 1); return; }
+  if (view === 'drill' && k === ' ' && Dr.res) { e.preventDefault(); on.next(); return; } if (view !== 'game' || !G) return;
+  const c = a => { const b = document.querySelector(`[data-a="${a}"]`); if (b && !b.disabled) b.click(); };
+  if (k === ' ') { e.preventDefault(); if (!e.repeat) c('primary'); } else if (k === 'r') c('mode:road'); else if (k === 's') c('mode:settle'); else if (k === 'c') c('mode:city'); else if (k === 'd') c('buy'); else if (k === 't') c('trade'); else if (k === 'h') c('hint'); else if (k === 'escape') { G.mode = G.s.free ? 'road' : null; G.trade = G.pick = G.hint = G.victim = null; G.help = false; render(); } });
+window.addEventListener('error', e => { console.error(e.message); }); window.addEventListener('beforeunload', () => P.save(true));
+P.load(); render();
+window.HexsteadDebug = { get G() { return G; }, on, boardClick, spots, go, get view() { return view; } };
+})();
+</script>
+</body></html>
