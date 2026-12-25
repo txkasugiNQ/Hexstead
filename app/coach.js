@@ -41,6 +41,7 @@ const LESSONS = {
   tempo: 'Points and income early beat a perfect hand later. If you can build something that matters, build it.',
   hand: 'Eight or more cards is a gamble: a 7 comes up on one roll in six, and three opponents roll before you play again.',
   trade: 'A trade is good when it moves you closer than it moves them. The nearer they are to winning, the less you should help.',
+  lock: 'A spot you can only get by winning a race comes first. Lock it with a road, then collect the safe spots later.',
   race: 'If a rival can reach a spot as fast as you, treat it as a race: go now, or pick a quieter target.'
 };
 
@@ -87,11 +88,19 @@ function rateOpeningRoad(s, p, e) {
   let q = inList(c.score, r.map(x => x.score)); if (i && q < 25) q = 25; const lines = [];
   if (c.target >= 0) lines.push(`This road heads for ${spotName(s, c.target)} (${pipsAt(s, c.target)} dots), ${plural(c.d - 1, 'more road')} from settling.` + (c.hot ? ' That spot is so good it may be taken before you get there.' : ''));
   else { lines.push('There is no open spot worth settling in this direction.'); q = Math.min(q, 25); }
-  if (i) lines.push(`Better was the road toward ${spotName(s, b.target)} (${pipsAt(s, b.target)} dots).`); else lines.push('That is the best direction from here.');
+  if (i && b.target >= 0) lines.push(`Better was the road toward ${spotName(s, b.target)} (${pipsAt(s, b.target)} dots).`); else lines.push('That is the best direction from here.');
   return make('opening', s.oi >= s.n ? 'Second road' : 'First road', q, { lines, lesson: LESSONS.road, chosen: { e, to: c.target }, best: { e: b.e, to: b.target }, rank: i + 1, of: r.length });
 }
 
 /* ---------- mid-game ---------- */
+const foesOf = (s, race) => list(race.rivals.map(q => s.p[q].name));
+const isAre = race => race.rivals.length > 1 ? 'are' : 'is';
+const lockMark = g => ({ e: g.race.edges[0], path: g.race.edges, to: g.v });
+/* The best spot that can be locked in right now, if it is worth more than what p could simply settle. */
+function lockable(gs) {
+  const g = gs.find(x => x.kind === 'settle' && x.race); if (!g) return null;
+  return gs.some(x => x.kind === 'settle' && x !== g && x.d === 0 && x.wait < 0.2 && x.place.score > g.place.score * 1.1) ? null : g;
+}
 function delayOf(s, p, top, cost) { const after = s.p[p].res.map((x, r) => x - cost[r]); if (after.some(x => x < 0)) return 0;
   return A.eta(after, A.liveRate(s, p), top.cost, X.rates(s, p), s.n) - top.eta; }
 const goalName = (s, g) => g.kind === 'settle' ? `the settlement at ${spotName(s, g.v)}` : g.kind === 'city' ? `the city at ${spotName(s, g.v)}` : g.kind === 'dev' ? 'a charter card' : 'the Long Road';
@@ -103,8 +112,15 @@ function rateSettle(s, p, v) {
   if (now.length === 1) lines[1] = 'It was the only spot you could settle right now, and a new settlement is a point plus income.';
   const top = gs.find(g => g.kind !== 'settle' || g.v !== v); 
   if (top && top.eta > 0 && top.score > c.score * 1.3) { const d = delayOf(s, p, top, COST.settle); if (d > 1.5) { lines.push(`It does push back ${goalName(s, top)} by about ${Math.round(d)} turns.`); q -= Math.min(15, d * 4); } }
-  if (c.riskP > 0.4) lines.push('Good timing: a rival was close enough to take this spot.');
-  return make('expansion', 'Settlement', q, { lines, lesson: c.v === b.v ? LESSONS.tempo : LESSONS.prod, chosen: { v }, best: { v: b.v }, rank: now.indexOf(c) + 1, of: now.length, alts: altPlaces(s, now.map(g => g.place)) });
+  let lesson = c.v === b.v ? LESSONS.tempo : LESSONS.prod, best = { v: b.v };
+  const miss = lockable(gs);
+  if (c.v !== b.v && c.wait - b.wait > 0.15 && c.value >= b.value * 0.75) { q = Math.max(q, 92); best = { v }; lesson = LESSONS.lock;
+    lines.splice(1, lines.length - 1, `Right order: a rival could have taken this spot. ${spotName(s, b.v)} is safer and can wait.`); }
+  else if (miss && miss.v !== v && (c.wait < 0.2 ? miss.place.score > c.place.score * 1.05 : miss.wait - c.wait >= 0.1 && miss.place.score > c.place.score * 1.15) && !A.bankPlan(s, p, COST.settle.map((x, r) => x + (r < 2 ? miss.race.edges.length : 0)))) {
+    q = Math.min(q, 55); best = lockMark(miss); lesson = LESSONS.lock;
+    lines.push(`${foesOf(s, miss.race)} ${isAre(miss.race)} racing you for ${spotName(s, miss.v)}, which is better. A road there would have locked it in. ${c.wait < 0.2 ? 'This spot was safe and could have waited.' : 'This spot was less urgent.'}`); }
+  else if (c.wait > 0.3) lines.push('Good timing: a rival was close enough to take this spot.');
+  return make('expansion', 'Settlement', q, { lines, lesson, chosen: { v }, best, rank: now.indexOf(c) + 1, of: now.length, alts: altPlaces(s, now.map(g => g.place)) });
 }
 function rateCity(s, p, v) {
   const r = A.goals(s, p).filter(g => g.kind === 'city').sort((a, b) => b.place.score - a.place.score), i = r.findIndex(g => g.v === v), c = r[i].place, b = r[0].place;
@@ -123,6 +139,16 @@ function rateRoad(s, p, e, pin) {
   const all = gs.filter(g => g.kind === 'settle' && g.d > 0), hit = all.filter(g => nd[g.v] < rc.d[g.v]), long = gs.find(g => g.kind === 'long');
   const takes = L >= 5 && s.lr !== p && L > (s.lr >= 0 ? s.p[s.lr].len : 4), b = all[0], c = hit[0], free = s.free > 0;
   const ready = gs.filter(g => g.kind === 'settle' && g.d === 0).sort((a, x) => x.score - a.score)[0]; const lines = []; let q, best = b ? { e: A.pathTo(rc, b.v)[0], to: b.v, path: A.pathTo(rc, b.v) } : null;
+  // does this road win a race that is open right now?
+  const won = gs.filter(g => g.kind === 'settle' && g.race).find(g => { if (g.race.edges[0] === e) return true; const x = A.afterRoads(s, p, g.v, [e]); return x.risk <= 0.3 && g.race.wait - x.risk >= 0.2; });
+  const lock = lockable(gs);
+  if (won && lock && !takes && won.place.score >= lock.place.score * 0.9) {
+    const after = A.afterRoads(s, p, won.v, [e]), more = Math.min(after.d, won.race.d), foes = foesOf(s, won.race);
+    lines.push(`This road wins you the race for ${spotName(s, won.v)} (${won.place.raw} dots): ` + (after.risk < 0.1 ? `${foes} ${isAre(won.race)} locked out.` : `you are now clearly ahead of ${foes}.`));
+    if (after.d > 0) lines.push(`${plural(after.d, 'more road')} and you can settle it.`);
+    if (ready && ready.v !== won.v) lines.push(ready.wait < 0.2 ? `${spotName(s, ready.v)} is not under threat, so it can wait.` : `Keep an eye on ${spotName(s, ready.v)}: a rival is near that one too.`);
+    return make('expansion', free ? 'Free road' : 'Road and target', 100, { lines, lesson: LESSONS.lock, chosen: { e, to: won.v }, best: { e }, rank: 1, of: all.length, alts: [] });
+  }
   if (takes) { q = 100; lines.push(`This road takes the Long Road award with ${L} segments: two points at once.`); best = { e }; }
   else if (c && (!b || c.score >= b.score * 0.999)) { q = 100; lines.push(`You are building toward ${planLine(s, c)}. That is the best target you have.`); }
   else if (c) { q = inList(c.score, all.map(g => g.score)); q = clamp(q, 15, 99); lines.push(`You are building toward ${planLine(s, c)}.`);
@@ -133,16 +159,17 @@ function rateRoad(s, p, e, pin) {
   else { q = free ? 40 : 16; lines.push('This road does not bring you closer to any open spot, and it does not lengthen your longest path.'); if (b) lines.push(`Aim for ${planLine(s, b)} instead.`); }
   if (c && c.riskP > 0.4 && q > 30) lines.push(nd[c.v] === 0 ? 'You are in a race for it, so settle soon.' : 'Watch out: a rival can get there as fast as you.');
   if (!free && !takes && ready && ready.score > (c ? c.score : 0)) { const d = delayOf(s, p, ready, COST.road); if (d > 0.8) { q = Math.min(q, 46); lines.push(`You already have ${spotName(s, ready.v)} ready to settle. This road spends the wood and brick you need for it, about ${Math.round(d)} turn${Math.round(d) === 1 ? '' : 's'} of delay.`); best = { v: ready.v }; } }
+  if (lock && !takes) { best = lockMark(lock); q = Math.min(q, 60); lines.push(`Right now one road could lock ${foesOf(s, lock.race)} out of ${spotName(s, lock.v)} (${lock.place.raw} dots). That chance will not wait.`); }
   if (pin != null && pin >= 0 && c) lines.push(nd[pin] < rc.d[pin] ? 'It fits the target you marked.' : 'Note: it does not lead to the target you marked.');
   return make('expansion', free ? 'Free road' : 'Road and target', q, { lines, lesson: c && c.riskP > 0.4 ? LESSONS.race : LESSONS.road, chosen: { e, to: c ? c.v : null }, best, rank: c ? all.indexOf(c) + 1 : null, of: all.length, alts: all.slice(0, 3).map(g => ({ v: g.v, name: spotName(s, g.v), note: `${g.place.raw} dots, ${g.d ? plural(g.d, 'road') : 'ready to settle'}`, score: g.score })) });
 }
 function rateTarget(s, p, v) {
   const gs = A.goals(s, p), all = gs.filter(g => g.kind === 'settle'), i = all.findIndex(g => g.v === v), c = all[i], b = all[0]; if (!c) return null;
   const lines = [`Your target: ${planLine(s, c)}.`];
-  if (i) { const why = []; if (b.place.raw > c.place.raw) why.push(`${b.place.raw} dots against ${c.place.raw}`); if (b.d < c.d) why.push(`${plural(c.d - b.d, 'road')} fewer`); if (b.riskP + 0.1 < c.riskP) why.push('less risk of being blocked'); if (b.place.parts.variety > c.place.parts.variety + 0.3) why.push('a resource you lack'); if (!why.length) why.push('a better fit for your income'); lines.push(`The coach prefers ${planLine(s, b)}: ${list(why)}.`); }
+  if (i) { const why = []; if (b.place.raw > c.place.raw) why.push(`${b.place.raw} dots against ${c.place.raw}`); if (b.d < c.d) why.push(`${plural(c.d - b.d, 'road')} fewer`); if (b.race) why.push('you can win that race right now'); else if (b.riskP + 0.1 < c.riskP) why.push('less risk of being blocked'); if (b.place.parts.variety > c.place.parts.variety + 0.3) why.push('a resource you lack'); if (!why.length) why.push('a better fit for your income'); lines.push(`The coach prefers ${planLine(s, b)}: ${list(why)}.`); }
   else lines.push('The coach agrees: best mix of value, distance and safety.');
-  if (c.riskP > 0.4) lines.push('A rival can reach it about as fast as you.');
-  return make('expansion', 'Settlement target', inList(c.score, all.map(g => g.score)), { lines, lesson: c.riskP > 0.4 ? LESSONS.race : LESSONS.road, chosen: { v }, best: { v: b.v, path: b.d ? A.pathTo(gs.rc, b.v) : null }, rank: i + 1, of: all.length, alts: all.slice(0, 3).map(g => ({ v: g.v, name: spotName(s, g.v), note: `${g.place.raw} dots, ${g.d ? plural(g.d, 'road') : 'ready to settle'}`, score: g.score })) });
+  if (c.race) lines.push(`A road now would lock ${foesOf(s, c.race)} out of it.`); else if (c.riskP > 0.4) lines.push('A rival is likely to get there before you.');
+  return make('expansion', 'Settlement target', inList(c.score, all.map(g => g.score)), { lines, lesson: c.riskP > 0.4 ? LESSONS.race : LESSONS.road, chosen: { v }, best: { v: b.v, path: b.race ? b.race.edges : b.d ? A.pathTo(gs.rc, b.v) : null }, rank: i + 1, of: all.length, alts: all.slice(0, 3).map(g => ({ v: g.v, name: spotName(s, g.v), note: `${g.place.raw} dots, ${g.d ? plural(g.d, 'road') : 'ready to settle'}`, score: g.score })) });
 }
 function rateDev(s, p) {
   const gs = A.goals(s, p), c = gs.find(g => g.kind === 'dev'), rest = gs.filter(g => g !== c), now = rest.find(g => g.eta === 0 && g.kind !== 'long' && !(g.kind === 'settle' && g.d)), top = rest[0]; const lines = [], n = sum(s.p[p].res); let q = 88, best = null;
@@ -200,6 +227,7 @@ function rateEnd(s, p) { // only speaks up when something was missed
   if (m) { const lines = [`You could have built ${goalName(s, m)} this turn${direct ? '' : ' with a bank trade'}: a point and +${m.place.raw} dots.`]; if (n > 7) lines.push(`You are also holding ${n} cards, so a 7 would cost you ${Math.floor(n / 2)}.`);
     return make(m.kind === 'city' ? 'cities' : 'expansion', 'Missed build', direct ? 14 : 34, { lines, lesson: LESSONS.tempo, best: goalMark(m, gs.rc) }); }
   const top = gs[0];
+  if (top && top.race && X.has(P.res, COST.road)) return make('expansion', 'Missed road', 30, { lines: [`A road would have locked ${foesOf(s, top.race)} out of ${spotName(s, top.v)} (${top.place.raw} dots).`, 'By your next turn that chance may be gone.'], lesson: LESSONS.lock, best: lockMark(top) });
   if (top && top.kind === 'settle' && top.d > 0 && P.rl && X.has(P.res, COST.road)) return make('expansion', 'Missed road', 42, { lines: [`You had wood and brick to move toward ${planLine(s, top)}.`, top.riskP > 0.35 ? 'A rival can reach it too, so waiting is risky.' : 'Building now would not have cost you anything you need sooner.'], lesson: LESSONS.road, best: goalMark(top, gs.rc) });
   if (n > 7) { const d = gs.find(g => g.kind === 'dev' && can(g)); return make('cards', 'Big hand', d ? 34 : 55, { lines: [`You ended with ${n} cards. If anyone rolls a 7 you lose ${Math.floor(n / 2)}.`, d ? 'Buying a charter card would have trimmed the hand.' : 'A trade could have trimmed the hand.'], lesson: LESSONS.hand }); }
   return null;
@@ -235,7 +263,8 @@ function hint(s, p) {
     let note = !m ? 'You can afford this now.' : bt ? `Affordable now: trade ${X.rates(s, p)[bt.give]} ${RES[bt.give]} for ${RES[bt.get]}.` : `Still needs ${m}, ${turns(g.eta)}.`;
     if (g.kind === 'settle') note = `${g.place.raw} dots${g.d ? ', ' + plural(g.d, 'road') + ' away' : ''}. ` + note; if (g.kind === 'city') note = `+${g.place.raw} dots. ` + note;
     if (g.riskP > 0.4) note += ' Contested.';
-    items.push({ mark: goalMark(g, gs.rc), name, note }); }
+    if (g.race) items.push({ mark: { v: g.v, path: g.race.edges }, name: 'Lock in ' + spotName(s, g.v), note: `${g.place.raw} dots. A road now shuts out ${foesOf(s, g.race)}; safe spots can wait. ` + note });
+    else items.push({ mark: goalMark(g, gs.rc), name, note }); }
   return { title: s.phase === 'roll' ? 'Plans to keep in mind' : 'Best plans right now', items };
 }
 function whyPlace(s, p, x) { const own = A.pipsOf(s, p), n = x.add.map((k, r) => k && !own[r] ? RES[r] : '').filter(Boolean), o = [`${x.raw} dots`]; if (sum(own) && n.length) o.push('adds ' + list(n)); if (s.vport[x.v] != null) o.push(portName(s.vport[x.v])); const d = dupes(s, p, x.v); if (d.length) o.push('repeats ' + list(d)); return o.join(', '); }

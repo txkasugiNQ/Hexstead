@@ -15,7 +15,7 @@ const W = {
   combo: 0.8,        // wood+brick or wheat+ore completed
   prodVP: 0.15,      // VP worth of one pip at the start of the game
   etaC: 1.0,
-  devV: 0.9, armyV: 1.0, longV: 1.5, risk: 0.6
+  devV: 0.9, armyV: 1.0, longV: 1.5, risk: 0.6, urgency: 1.0
 };
 
 /* ---------- basics ---------- */
@@ -119,12 +119,50 @@ function coverable(hand, cost, trade) {
 }
 
 /* ---------- goals ---------- */
-function contest(s, p, v, d, reaches) {
+/* ---------- races for a crossing ---------- */
+const spotCost = d => [1 + d, 1 + d, 1, 1, 0];
+function rivalHand(s, q) { // only public information: card count and production
+  const rate = liveRate(s, q), n = sum(s.p[q].res), t = sum(rate) || 1;
+  return { hand: rate.map(x => n * x / t), rate, trade: X.rates(s, q) };
+}
+/* Chance that a rival gets v first. Distance alone, or also who can pay sooner when `mine` (turns) and `foes` are given. */
+function contest(s, p, v, d, reaches, mine, foes) {
   let risk = 0;
-  for (let q = 0; q < s.n; q++) { if (q === p) continue; const od = reaches[q].d[v]; if (od > 4) continue;
-    const r = od < d ? 0.6 : od === d ? (d === 0 ? 0.35 : 0.42) : od === d + 1 ? 0.22 : 0.06;
-    risk = 1 - (1 - risk) * (1 - r); }
+  for (let q = 0; q < s.n; q++) { if (q === p || !s.p[q].sl) continue; const od = reaches[q].d[v]; if (od > 4 || od > s.p[q].rl) continue;
+    let r = od < d ? 0.6 : od === d ? (d === 0 ? 0.35 : 0.42) : od === d + 1 ? 0.22 : 0.06;
+    if (foes) { const f = foes[q] || (foes[q] = rivalHand(s, q)); const lead = eta(f.hand, f.rate, spotCost(od), f.trade, s.n) - mine;
+      r *= Math.max(0.35, Math.min(1.4, 2 / (1 + Math.exp(lead)))); }
+    risk = 1 - (1 - risk) * (1 - Math.min(0.92, r)); }
   return risk;
+}
+function roadsNow(s, p, hand, trade) { // how many roads (at most 2) p can put down this very turn
+  if (s.cur !== p || (s.phase !== 'main' && s.phase !== 'roll')) return 0;
+  const free = s.free || 0; let k = Math.min(free, 2);
+  while (k < 2 && coverable(hand, [k - free + 1, k - free + 1, 0, 0, 0], trade)) k++;
+  return Math.min(k, s.p[p].rl);
+}
+/* The race for v as it would look with these roads of p on the board. */
+function afterRoads(s, p, v, edges, ctx) {
+  ctx = ctx || { hand: s.p[p].res, rate: liveRate(s, p), trade: X.rates(s, p), foes: {} };
+  const pay = Math.max(0, edges.length - (s.free || 0)), hand = ctx.hand.map((x, r) => r < 2 ? x - pay : x);
+  edges.forEach(e => { s.eo[e] = p; });
+  const rcs = s.p.map((q, i) => reach(s, i)), d = rcs[p].d[v], mine = eta(hand, ctx.rate, spotCost(d), ctx.trade, s.n);
+  const risk = contest(s, p, v, d, rcs, mine, ctx.foes);
+  edges.forEach(e => { s.eo[e] = -1; });
+  return { edges, d, risk, turns: mine, dist: rcs.map(r => r.d[v]) };
+}
+/* Can p settle the matter now? Returns the roads that lock rivals out of v, or null. */
+function secure(s, p, v, wait, k, ctx) {
+  const near = e => Math.hypot(T.edges[e].x - T.verts[v].x, T.edges[e].y - T.verts[v].y) < 3.2;
+  const open = () => { const o = []; for (let e = 0; e < 72; e++) if (near(e) && X.canRoad(s, p, e)) o.push(e); return o; };
+  let best = null;
+  const take = c => { if (!best || c.risk < best.risk - 1e-9 || (c.risk < best.risk + 1e-9 && (c.d < best.d || (c.d === best.d && c.edges.length < best.edges.length)))) best = c; };
+  const first = open().map(e => afterRoads(s, p, v, [e], ctx)); first.forEach(take);
+  if (k > 1 && !(best && best.risk < 0.05)) for (const f of first) { const e1 = f.edges[0]; s.eo[e1] = p; const next = open(); s.eo[e1] = -1;
+    for (const e2 of next) take(afterRoads(s, p, v, [e1, e2], ctx)); }
+  if (!best || best.risk > 0.3 || wait - best.risk < 0.2) return null;
+  const rivals = []; for (let q = 0; q < s.n; q++) if (q !== p && s.p[q].sl && ctx.reaches[q].d[v] <= ctx.reaches[p].d[v] + 1) rivals.push(q);
+  return rivals.length ? { edges: best.edges, risk: best.risk, wait, gain: wait - best.risk, d: best.d, turns: best.turns, rivals } : null;
 }
 function leaderVP(s, p) { let m = 0; for (let q = 0; q < s.n; q++) if (q !== p) m = Math.max(m, X.vp(s, q, true)); return m; }
 function goals(s, p, opt) {
@@ -136,15 +174,22 @@ function goals(s, p, opt) {
   const out = [], push = (g) => {
     g.eta = eta(hand, rate, g.cost, trade, n);
     if (g.vpNow >= left) g.value += 6;                                // wins the game
+    if (g.race) g.eta = g.race.turns;
     g.score = g.value * (1 - (g.riskP || 0) * W.risk * Math.min(1, g.eta / 4 + (g.d ? 0.25 : 0))) / (g.eta + W.etaC);
+    if (g.race) g.score *= 1 + W.urgency * g.race.gain;               // only winnable now, safe spots can wait
     out.push(g); };
   const rcs = opt.reaches || s.p.map((q, i) => reach(s, i)), rc = rcs[p];
   // settlements
   if (P.sl > 0) {
     const ctx = { own: pipsOf(s, p), nums: numbersOf(s, p) };
+    const ctx2 = { hand, rate, trade, foes: {}, reaches: rcs }, k = roadsNow(s, p, hand, trade), found = [];
     for (let v = 0; v < 54; v++) { const d = rc.d[v]; if (d > 4 || d > P.rl || !X.openSpot(s, v)) continue;
-      const pl = place(s, p, v, ctx), c = [1 + d, 1 + d, 1, 1, 0];
-      push({ kind: 'settle', v, d, cost: c, place: pl, riskP: contest(s, p, v, d, rcs), vpNow: d === 0 ? 1 : 0, value: 1 + pl.score * prodW }); }
+      const pl = place(s, p, v, ctx), mineT = eta(hand, rate, spotCost(d), trade, n);
+      found.push({ kind: 'settle', v, d, cost: spotCost(d), place: pl, wait: contest(s, p, v, d, rcs), riskP: contest(s, p, v, d, rcs, mineT, ctx2.foes), vpNow: d === 0 ? 1 : 0, value: 1 + pl.score * prodW, mineT }); }
+    if (k) found.filter(g => g.wait >= 0.2 && !(g.d === 0 && g.mineT === 0)).sort((a, b) => b.value - a.value).slice(0, 5).forEach(g => {
+      g.race = secure(s, p, g.v, g.wait, k, ctx2);
+      if (g.race) { g.riskP = g.race.risk; const extra = g.race.edges.length - (g.d - g.race.d); if (extra > 0) g.cost = spotCost(g.d + extra); } });
+    found.forEach(push);
   }
   // cities
   if (P.cl > 0) for (const v of X.citySpots(s, p)) {
@@ -338,6 +383,7 @@ function decide(s, p, lv, mem) {
 function spend(s, p, a) { const h = s.p[p].res.slice(); const c = a.t === 'bank' ? null : COST[a.t]; if (!c) { h[a.give] -= X.rates(s, p)[a.give]; h[a.get]++; return h; } return h.map((x, r) => x - c[r]); }
 function step(s, p, g, rc, tr, L) {
   const P = s.p[p];
+  if (g.race && g.race.gain >= 0.3) { if (has(P.res, COST.road)) return { t: 'road', e: g.race.edges[0] }; if (R() < L.bank) { const b = bestBank(s, p, COST.road); if (b) return b; } }
   if (g.kind === 'settle' && g.d > 0) { if (has(P.res, COST.road)) return { t: 'road', e: pathTo(rc, g.v)[0] };
     if (g.eta === 0 && R() < L.bank) return bestBank(s, p, COST.road); return null; }
   if (g.kind === 'long') { if (has(P.res, COST.road)) return { t: 'road', e: g.e }; if (g.eta === 0 && R() < L.bank) return bestBank(s, p, COST.road); return null; }
@@ -347,7 +393,7 @@ function step(s, p, g, rc, tr, L) {
 }
 function freeRoad(s, p, L) {
   const gs = goals(s, p), rc = gs.rc;
-  for (const g of gs) { if (g.kind === 'long') return { t: 'road', e: g.e }; if (g.kind === 'settle' && g.d > 0) return { t: 'road', e: pathTo(rc, g.v)[0] }; }
+  for (const g of gs) { if (g.race) return { t: 'road', e: g.race.edges[0] }; if (g.kind === 'long') return { t: 'road', e: g.e }; if (g.kind === 'settle' && g.d > 0) return { t: 'road', e: pathTo(rc, g.v)[0] }; }
   const ex = extend(s, p, 1); return { t: 'road', e: ex ? ex.e : X.roadSpots(s, p)[0] };
 }
 function randomDiscard(s, p) { const res = s.p[p].res.slice(), o = [0,0,0,0,0]; let k = s.need[p]; while (k) { const r = Math.floor(R() * 5); if (res[r]) { res[r]--; o[r]++; k--; } } return o; }
@@ -369,6 +415,6 @@ function autoplay(s, levels, stop, W2) {
   }
   return s;
 }
-root.AI = { W, LEVELS, pipsOf, liveRate, boardPips, resWorth, numbersOf, place, rankPlaces, reach, pathTo, eta, goals, cityWorth, extend, threat, rankRobber,
+root.AI = { W, LEVELS, pipsOf, liveRate, boardPips, resWorth, numbersOf, place, rankPlaces, reach, pathTo, eta, goals, cityWorth, extend, threat, rankRobber, afterRoads,
   rankSetupRoads, bestDiscard, tradeDelta, rateTrade, bestBank, wantsTrade, proposeTrade, decide, autoplay, bankPlan, contest, setRandom: f => { R = f; } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
