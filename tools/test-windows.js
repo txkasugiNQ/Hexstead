@@ -40,8 +40,7 @@ for ($i = 0; $i -lt 50 -and [W]::Dialog() -ne 0; $i++) { Start-Sleep -Millisecon
 if ([W]::Dialog() -ne 0) { throw 'the file dialog did not close' }`);
 
 /* What is on the screen when something goes wrong: window texts, the web view's command line, a screenshot. */
-const diagnose = () => ps(`Get-ChildItem $HOME, D:\\a -Recurse -Include hexstead-progress*, Export* -ErrorAction SilentlyContinue | ForEach-Object { "exported: $($_.FullName)" } # TEMP
-Get-Process Hexstead -ErrorAction SilentlyContinue | ForEach-Object { "Hexstead pid $($_.Id) window '$($_.MainWindowTitle)'" }
+const diagnose = () => ps(`Get-Process Hexstead -ErrorAction SilentlyContinue | ForEach-Object { "Hexstead pid $($_.Id) window '$($_.MainWindowTitle)'" }
 Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object { $_.CommandLine }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 $all = [Windows.Automation.Condition]::TrueCondition
@@ -104,7 +103,6 @@ const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
   await g.run(click('resume'));
   check('the game goes on at the same turn', await g.run('HexsteadDebug.G.s.turn') === turn && await g.run('HexsteadDebug.view') === 'game');
   await g.shot('3-reopened.png');
-  console.log('IMG:' + ps(`Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $b.Size); $m = New-Object IO.MemoryStream; $i.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); [Convert]::ToBase64String($m.ToArray())`)); // TEMP
 
   fs.writeFileSync(changed, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), name: 'Import ß', xp: 500 }));
   await g.run(`HexsteadDebug.go('settings')`);
