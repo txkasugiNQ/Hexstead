@@ -124,7 +124,8 @@ sealed class App : Form
             CoreWebView2Environment.SetLoaderDllFolderPath(lib);
 
             // No name lookups and no background traffic: the web view stays offline too.
-            var options = new CoreWebView2EnvironmentOptions("--host-resolver-rules=\"MAP * ~NOTFOUND\" --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings");
+            var options = new CoreWebView2EnvironmentOptions("--host-resolver-rules=\"MAP * ~NOTFOUND\" --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings "
+                + Environment.GetEnvironmentVariable("HEXSTEAD_BROWSER_ARGS")); // for tools/test-windows.js
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Local, "WebView2"), options);
             await web.EnsureCoreWebView2Async(env);
 

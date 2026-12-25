@@ -50,7 +50,7 @@ $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitma
 [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $b.Size); $i.Save('${path.join(out, 'failure.png')}')`);
 
 async function start() {
-  const p = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=' + port }, stdio: 'ignore' });
+  const p = spawn(exe, [], { env: { ...process.env, HEXSTEAD_BROWSER_ARGS: '--remote-debugging-port=' + port }, stdio: 'ignore' });
   p.on('exit', c => { p.code = c; });
   const t = await until('page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url.includes('index.html')), 25000);
   const ws = new WebSocket(t.webSocketDebuggerUrl), open = new Map(); let n = 0;
