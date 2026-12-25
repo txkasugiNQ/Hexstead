@@ -21,7 +21,7 @@ public static class W {
   [DllImport("user32.dll")] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, string l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
   static bool Is(IntPtr h, string c) { var s = new StringBuilder(99); GetClassName(h, s, 99); return IsWindowVisible(h) && s.ToString() == c; }
   public static IntPtr Edit(IntPtr d) { IntPtr r = IntPtr.Zero; EnumChildWindows(d, (h, l) => { if (r == IntPtr.Zero && Is(h, "Edit")) r = h; return true; }, IntPtr.Zero); return r; }
@@ -31,14 +31,17 @@ public static class W {
 for ($i = 0; $i -lt 100 -and ($d = [W]::Dialog()) -eq 0; $i++) { Start-Sleep -Milliseconds 100 }
 if ($d -eq 0) { throw 'no file dialog' }
 Start-Sleep -Milliseconds 700
-[void][W]::SendMessage([W]::Edit($d), 12, 0, '${file}')
-Start-Sleep -Milliseconds 200
+$e = [W]::Edit($d)
+[void][W]::SendMessage($e, 0xB1, 0, -1) # select all, then type
+foreach ($c in '${file}'.ToCharArray()) { [void][W]::SendMessage($e, 0x102, [int]$c, 1) }
+Start-Sleep -Milliseconds 300
 [void][W]::PostMessage([W]::GetDlgItem($d, ${id}), 0xF5, 0, 0)
 for ($i = 0; $i -lt 50 -and [W]::Dialog() -ne 0; $i++) { Start-Sleep -Milliseconds 100 }
 if ([W]::Dialog() -ne 0) { throw 'the file dialog did not close' }`);
 
 /* What is on the screen when something goes wrong: window texts, the web view's command line, a screenshot. */
-const diagnose = () => ps(`Get-Process Hexstead -ErrorAction SilentlyContinue | ForEach-Object { "Hexstead pid $($_.Id) window '$($_.MainWindowTitle)'" }
+const diagnose = () => ps(`Get-ChildItem $HOME, D:\\a -Recurse -Include hexstead-progress*, Export* -ErrorAction SilentlyContinue | ForEach-Object { "exported: $($_.FullName)" } # TEMP
+Get-Process Hexstead -ErrorAction SilentlyContinue | ForEach-Object { "Hexstead pid $($_.Id) window '$($_.MainWindowTitle)'" }
 Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object { $_.CommandLine }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 $all = [Windows.Automation.Condition]::TrueCondition
