@@ -72,7 +72,7 @@ const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
 
   let g = await start();
   check('first start without a save', await g.run('window.__SAVE__ === undefined'));
-  check('nothing is loaded from the network', await g.run(`fetch('https://github.com', { mode: 'no-cors' }).then(r => r.type === 'opaque' ? false : !r.ok, () => true)`));
+  check('nothing is loaded from the network', await g.run(`new Promise(r => { const i = new Image(); i.onload = () => r(false); i.onerror = () => r(true); i.src = 'https://github.com/favicon.ico'; })`));
   await g.shot('1-start.png');
   await g.run(`Progress.D.name = 'Jörg ✓'; Progress.D.settings.speed = 'instant'; Progress.save()`);
   await g.run(fs.readFileSync(path.join(root, 'tools', 'uitest.js'), 'utf8'));
@@ -101,6 +101,7 @@ const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
   await g.run(click('resume'));
   check('the game goes on at the same turn', await g.run('HexsteadDebug.G.s.turn') === turn && await g.run('HexsteadDebug.view') === 'game');
   await g.shot('3-reopened.png');
+  console.log('IMG:' + ps(`Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $b.Size); $m = New-Object IO.MemoryStream; $i.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg); [Convert]::ToBase64String($m.ToArray())`)); // TEMP
 
   fs.writeFileSync(changed, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), name: 'Import ß', xp: 500 }));
   await g.run(`HexsteadDebug.go('settings')`);
