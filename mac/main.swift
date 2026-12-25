@@ -2,7 +2,7 @@ import Cocoa
 import WebKit
 
 // Hexstead: a small native window around the bundled game. No network access is used.
-final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate {
+final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     var window: NSWindow!, web: WKWebView!
     let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Hexstead")
     var file: URL { folder.appendingPathComponent("save.json") }
@@ -11,6 +11,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let c = WKWebViewConfiguration()
         c.userContentController.add(self, name: "save")
+        c.userContentController.add(self, name: "exportFile")
         if let d = try? Data(contentsOf: file) {
             if (try? JSONSerialization.jsonObject(with: d)) != nil {
                 let js = "window.__SAVE__ = new TextDecoder().decode(Uint8Array.from(atob('\(d.base64EncodedString())'), c => c.charCodeAt(0)));"
@@ -20,7 +21,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             }
         }
         web = WKWebView(frame: .zero, configuration: c)
-        web.navigationDelegate = self
+        web.navigationDelegate = self; web.uiDelegate = self
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1360, height: 860), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = "Hexstead"; window.minSize = NSSize(width: 1040, height: 680); window.contentView = web
         window.appearance = NSAppearance(named: .aqua)
@@ -31,7 +32,21 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         window.makeKeyAndOrderFront(nil); window.makeFirstResponder(web); NSApp.activate(ignoringOtherApps: true)
     }
     func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
+        if m.name == "exportFile" {
+            guard let b = m.body as? [String: String], let name = b["name"], let text = b["text"] else { return }
+            let p = NSSavePanel(); p.nameFieldStringValue = name; p.canCreateDirectories = true
+            p.beginSheetModal(for: window) { r in
+                guard r == .OK, let u = p.url else { return }
+                let ok = (try? text.data(using: .utf8)!.write(to: u, options: .atomic)) != nil
+                self.web.evaluateJavaScript("hexsteadExported(\(ok))")
+            }
+            return
+        }
         if let s = m.body as? String, let d = s.data(using: .utf8) { try? d.write(to: file, options: .atomic) }
+    }
+    func webView(_ w: WKWebView, runOpenPanelWith o: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let p = NSOpenPanel(); p.allowsMultipleSelection = false; p.canChooseDirectories = false
+        p.beginSheetModal(for: window) { r in completionHandler(r == .OK ? p.urls : nil) }
     }
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         decisionHandler(a.request.url?.isFileURL == true ? .allow : .cancel) // stay offline

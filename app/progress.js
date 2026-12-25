@@ -3,13 +3,18 @@
 'use strict';
 const KEY = 'hexstead-save';
 const fresh = () => ({ v: 1, name: 'You', xp: 0, skills: {}, games: [], reviews: [], daily: null, streak: { n: 0, last: null, best: 0 }, totals: { drills: 0 }, drillBest: {},
-  settings: { sound: true, speed: 'normal', coach: 'live', offers: true }, setup: { bots: [1, 1, 1], map: 'balanced', target: 10, dice: 'random' }, game: null });
+  settings: { sound: true, speed: 'normal', coach: 'live', offers: true }, setup: { bots: [1, 1, 1], map: 'balanced', target: 10, dice: 'random' }, game: null, mistakes: [], mastered: 0, reports: [] });
 let D = fresh();
 const native = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.save;
 function load() { let raw = null; try { raw = native ? root.__SAVE__ : localStorage.getItem(KEY); if (typeof raw === 'string') raw = JSON.parse(raw); } catch (e) { raw = null; }
-  if (raw && raw.v === 1) { const f = fresh(); D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup) }); } P.D = D; daily(); }
+  if (valid(raw)) adopt(raw); else { P.D = D; daily(); } }
+const valid = r => !!r && r.v === 1 && typeof r.xp === 'number' && Array.isArray(r.games) && Array.isArray(r.reviews) && !!r.totals && !!r.streak;
+function adopt(raw) { const f = fresh(); P.oldSave = !raw.mistakes; D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup) }); P.D = D; daily(); }
+/* Reads an exported file. Markup is stripped, because parts of a save are shown on the page. */
+function parse(text) { let r; try { r = JSON.parse(text, (k, v) => typeof v === 'string' ? v.replace(/[<>]/g, '') : v); } catch (e) { return null; }
+  if (!valid(r)) return null; if (r.game) r.game.log = []; return r; }
 let timer = null;
-function save(now) { clearTimeout(timer); const go = () => { const t = JSON.stringify(D); try { if (native) native.postMessage(t); else localStorage.setItem(KEY, t); } catch (e) { D.reviews = D.reviews.slice(0, 2); } }; if (now) go(); else timer = setTimeout(go, 250); }
+function save(now) { clearTimeout(timer); const go = () => { const t = JSON.stringify(D); try { if (native) native.postMessage(t); else localStorage.setItem(KEY, t); } catch (e) { D.reviews = D.reviews.slice(0, 2); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e2) { console.error('save failed', e2); } } }; if (now) go(); else timer = setTimeout(go, 250); }
 
 const need = l => 80 + 40 * (l - 1);
 function level(xp) { let l = 1; while (xp >= need(l)) { xp -= need(l); l++; } return { l, into: xp, need: need(l), title: title(l) }; }
@@ -33,7 +38,8 @@ const TASKS = [
   { id: 'island', text: 'Finish today’s island', goal: 1, ev: 'island', xp: 45, k: 'm' },
   { id: 'award', text: 'Hold the Long Road or Top Patrol at the end of a game', goal: 1, ev: 'award', xp: 40, k: 'h' }
 ];
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const today = d => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dayPlus = n => { const d = new Date(); d.setDate(d.getDate() + n); return today(d); };
 const daySeed = d => { let h = 2166136261; for (const c of 'hexstead' + d) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h | 0; };
 const dayGap = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 function daily() { const t = today(); if (D.daily && D.daily.date === t) return D.daily;
@@ -53,6 +59,13 @@ function track(ev, n) { const out = [], d = daily();
 function addXP(x, out) { const a = level(D.xp).l; D.xp += x; const b = level(D.xp); if (b.l > a && out) out.push({ kind: 'level', l: b.l, title: b.title, newTitle: title(a) !== b.title }); save(); }
 function skill(cat, q) { const a = D.skills[cat] = D.skills[cat] || []; a.push(q); if (a.length > 40) a.shift(); }
 const skillAvg = c => { const a = D.skills[c]; return a && a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null; };
+/* Own mistakes come back as drills: solve once, then again two days later, and it is mastered. */
+function addMistake(m) { if (D.mistakes.some(x => x.st === m.st)) return; D.mistakes.push(Object.assign({ id: Date.now() + '-' + D.mistakes.length, date: today(), due: today(), hits: 0, tried: 0 }, m)); if (D.mistakes.length > 50) D.mistakes.shift(); save(); }
+const dueMistakes = () => D.mistakes.filter(x => x.due <= today()).sort((x, y) => x.tried - y.tried || x.was - y.was);
+function solveMistake(id, ok) { const x = D.mistakes.find(q => q.id === id); if (!x) return ''; x.tried++; let r = 'again';
+  if (!ok) x.hits = 0; else if (++x.hits >= 2) { D.mistakes = D.mistakes.filter(q => q !== x); D.mastered++; r = 'mastered'; } else { x.due = dayPlus(2); r = 'later'; }
+  save(); return r; }
+function report(x) { D.reports.push(Object.assign({ id: Date.now(), date: today() }, x)); if (D.reports.length > 40) D.reports.shift(); save(true); }
 function reset() { const g = D.settings; D = fresh(); D.settings = g; P.D = D; daily(); save(true); }
-const P = root.Progress = { load, save, level, nextTitle, TASKS, task, daily, today, daySeed, track, addXP, skill, skillAvg, reset, D };
+const P = root.Progress = { load, save, level, nextTitle, TASKS, task, daily, today, daySeed, track, addXP, skill, skillAvg, reset, D, parse, adopt, addMistake, dueMistakes, solveMistake, report };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

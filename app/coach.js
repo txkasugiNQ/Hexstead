@@ -295,9 +295,25 @@ function drill(kind, seed, names) {
 }
 function rateDrill(d, x) { return d.kind === 'opening' ? rateOpening(d.s, 0, x) : d.kind === 'target' ? rateTarget(d.s, 0, x) : d.kind === 'city' ? rateCity(d.s, 0, x) : rateBandit(d.s, 0, x, null); }
 
+/* What could be clicked in a stored position, and how each choice rates. Null if it makes no fair puzzle. */
+const replayAct = (s, a, k, i) => a.t === 'target' ? { t: 'target', v: i } : k === 'h' ? { t: 'robber', h: i, who: null } : k === 'e' ? { t: 'road', e: i } : { t: s.vo[i] === 0 ? 'city' : 'settle', v: i };
+function replay(s, a) {
+  const P = s.p[0], sp = { v: [], e: [], h: [] }; let ask;
+  if (a.t === 'target') { sp.v = A.goals(s, 0).filter(g => g.kind === 'settle').map(g => g.v); ask = DRILLS.target.ask; }
+  else if (s.phase === 'robber') { sp.h = A.rankRobber(s, 0).map(r => r.h); ask = DRILLS.bandit.ask; }
+  else if (s.phase === 'setupV') { sp.v = X.settleSpots(s, 0); ask = DRILLS.opening.ask; }
+  else if (s.phase === 'setupE') { sp.e = X.roadSpots(s, 0); ask = 'Where does this road go?'; }
+  else if (s.free) { sp.e = X.roadSpots(s, 0); ask = 'Where does your free road go?'; }
+  else if (s.phase === 'main') { ask = 'What do you build, and where?';
+    if (P.sl && X.has(P.res, COST.settle)) sp.v = X.settleSpots(s, 0); if (P.cl && X.has(P.res, COST.city)) sp.v = sp.v.concat(X.citySpots(s, 0)); if (P.rl && X.has(P.res, COST.road)) sp.e = X.roadSpots(s, 0); }
+  else return null;
+  const q = []; for (const k of ['v', 'e', 'h']) for (const i of sp[k]) { const r = rate(s, 0, replayAct(s, a, k, i), null); if (r) q.push(r.score); }
+  return q.length > 1 && Math.max(...q) >= 84 && Math.min(...q) < 60 ? { ask, spots: sp } : null;
+}
+
 /* Play one simulated game from s after action a; true if player p wins. */
 function rollout(s, p, a, i) { const t = X.clone(s); t.rng = (i * 2654435761) | 0; for (let k = t.deck.length - 1; k > 0; k--) { const j = Math.floor(X.rnd(t) * (k + 1)), z = t.deck[k]; t.deck[k] = t.deck[j]; t.deck[j] = z; }
   if (!X.act(t, a).ok) return null; A.autoplay(t, t.p.map(() => 2)); return t.winner === p; }
 
-root.Coach = { rateTrade, CATS, DRILLS, rate, hint, drill, rateDrill, rollout, label, spotName, goalName, cards, list, plural };
+root.Coach = { rateTrade, CATS, DRILLS, rate, hint, drill, rateDrill, replay, replayAct, rollout, label, spotName, goalName, cards, list, plural };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

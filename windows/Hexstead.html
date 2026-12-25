@@ -52,6 +52,8 @@ div.pop{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);backgr
 .line{width:100%;margin-bottom:26px}.line text{font-size:12px;fill:var(--mut)}.line .lbl{fill:var(--ink);font-weight:700;font-size:14px}.line .gr{stroke:#D3E0E4}.line polyline{fill:none;stroke:var(--teal);stroke-width:2;stroke-linejoin:round}.line .d{fill:var(--teal);stroke:var(--bg);stroke-width:2}.pt:hover .d{r:7px}
 .doc{max-width:680px}.doc h2{margin:26px 0 6px}.doc p,.doc ol{margin-top:6px}.doc h1{margin-bottom:12px}.doc input{border:1px solid #C5D5D9;border-radius:9px;padding:7px 12px;background:#fff;user-select:text;-webkit-user-select:text}kbd{font:600 13px "Avenir Next",sans-serif;background:#fff;border:1px solid #C5D5D9;border-bottom-width:2px;border-radius:5px;padding:1px 6px}
 #toasts{position:fixed;top:72px;left:50%;transform:translateX(-50%);display:grid;gap:8px;z-index:20;justify-items:center;pointer-events:none}.toast{background:var(--ink);color:#fff;border-radius:10px;padding:10px 18px;font-size:14px;box-shadow:0 6px 22px #0f2d3640;animation:pop .25s;transition:opacity .35s}.toast b{display:block}.toast.out{opacity:0}.toast.level b,.toast.task b{color:#F6CF6A}.toast.warn{background:var(--e)}
+.kinds .wide{grid-column:1/-1}.kinds em{font-style:normal;background:var(--gold);border-radius:6px;padding:1px 8px;font-size:12.5px;margin-left:6px}.link.quiet{color:var(--mut);font-weight:500}.solve{margin-top:12px;font-weight:600}.solve.again{color:var(--d)}.solve.later,.solve.mastered{color:var(--a)}
+.rep{margin-top:12px}.rep label{display:block;font-size:13.5px;font-weight:600;margin-bottom:5px}.rep textarea{width:100%;font:inherit;font-size:14px;color:inherit;background:#fff;border:1px solid #C5D5D9;border-radius:9px;padding:8px 10px;resize:vertical;user-select:text;-webkit-user-select:text}
 @media(max-width:1180px){.rc{width:43px}.bb{width:63px;font-size:11px}.devs{max-width:none;flex-basis:100%;order:-1}.dock{gap:9px;padding:10px;flex-wrap:wrap}.dock .btn.big{min-width:92px;padding:0 12px}.game{grid-template-columns:minmax(0,1fr) 316px}.cols{gap:28px;grid-template-columns:minmax(0,1fr) 300px}.setup{padding:24px}.cols3{gap:26px}.ps{gap:10px}}
 @media(max-width:900px){.cols,.rv,.cols3{grid-template-columns:1fr}.game{grid-template-columns:1fr;height:auto;overflow:auto}.sea{height:88vh}.dock{flex-wrap:wrap}.nav{gap:10px;padding:0 12px;overflow-x:auto}.lvhead{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -1116,11 +1118,27 @@ function drill(kind, seed, names) {
 }
 function rateDrill(d, x) { return d.kind === 'opening' ? rateOpening(d.s, 0, x) : d.kind === 'target' ? rateTarget(d.s, 0, x) : d.kind === 'city' ? rateCity(d.s, 0, x) : rateBandit(d.s, 0, x, null); }
 
+/* What could be clicked in a stored position, and how each choice rates. Null if it makes no fair puzzle. */
+const replayAct = (s, a, k, i) => a.t === 'target' ? { t: 'target', v: i } : k === 'h' ? { t: 'robber', h: i, who: null } : k === 'e' ? { t: 'road', e: i } : { t: s.vo[i] === 0 ? 'city' : 'settle', v: i };
+function replay(s, a) {
+  const P = s.p[0], sp = { v: [], e: [], h: [] }; let ask;
+  if (a.t === 'target') { sp.v = A.goals(s, 0).filter(g => g.kind === 'settle').map(g => g.v); ask = DRILLS.target.ask; }
+  else if (s.phase === 'robber') { sp.h = A.rankRobber(s, 0).map(r => r.h); ask = DRILLS.bandit.ask; }
+  else if (s.phase === 'setupV') { sp.v = X.settleSpots(s, 0); ask = DRILLS.opening.ask; }
+  else if (s.phase === 'setupE') { sp.e = X.roadSpots(s, 0); ask = 'Where does this road go?'; }
+  else if (s.free) { sp.e = X.roadSpots(s, 0); ask = 'Where does your free road go?'; }
+  else if (s.phase === 'main') { ask = 'What do you build, and where?';
+    if (P.sl && X.has(P.res, COST.settle)) sp.v = X.settleSpots(s, 0); if (P.cl && X.has(P.res, COST.city)) sp.v = sp.v.concat(X.citySpots(s, 0)); if (P.rl && X.has(P.res, COST.road)) sp.e = X.roadSpots(s, 0); }
+  else return null;
+  const q = []; for (const k of ['v', 'e', 'h']) for (const i of sp[k]) { const r = rate(s, 0, replayAct(s, a, k, i), null); if (r) q.push(r.score); }
+  return q.length > 1 && Math.max(...q) >= 84 && Math.min(...q) < 60 ? { ask, spots: sp } : null;
+}
+
 /* Play one simulated game from s after action a; true if player p wins. */
 function rollout(s, p, a, i) { const t = X.clone(s); t.rng = (i * 2654435761) | 0; for (let k = t.deck.length - 1; k > 0; k--) { const j = Math.floor(X.rnd(t) * (k + 1)), z = t.deck[k]; t.deck[k] = t.deck[j]; t.deck[j] = z; }
   if (!X.act(t, a).ok) return null; A.autoplay(t, t.p.map(() => 2)); return t.winner === p; }
 
-root.Coach = { rateTrade, CATS, DRILLS, rate, hint, drill, rateDrill, rollout, label, spotName, goalName, cards, list, plural };
+root.Coach = { rateTrade, CATS, DRILLS, rate, hint, drill, rateDrill, replay, replayAct, rollout, label, spotName, goalName, cards, list, plural };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script><script>
 /* Hexstead board drawing: an island on a survey chart. Returns SVG strings. */
@@ -1205,13 +1223,18 @@ root.Board = { draw, icon, ICON, PCOL, LAND, DARK };
 'use strict';
 const KEY = 'hexstead-save';
 const fresh = () => ({ v: 1, name: 'You', xp: 0, skills: {}, games: [], reviews: [], daily: null, streak: { n: 0, last: null, best: 0 }, totals: { drills: 0 }, drillBest: {},
-  settings: { sound: true, speed: 'normal', coach: 'live', offers: true }, setup: { bots: [1, 1, 1], map: 'balanced', target: 10, dice: 'random' }, game: null });
+  settings: { sound: true, speed: 'normal', coach: 'live', offers: true }, setup: { bots: [1, 1, 1], map: 'balanced', target: 10, dice: 'random' }, game: null, mistakes: [], mastered: 0, reports: [] });
 let D = fresh();
 const native = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.save;
 function load() { let raw = null; try { raw = native ? root.__SAVE__ : localStorage.getItem(KEY); if (typeof raw === 'string') raw = JSON.parse(raw); } catch (e) { raw = null; }
-  if (raw && raw.v === 1) { const f = fresh(); D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup) }); } P.D = D; daily(); }
+  if (valid(raw)) adopt(raw); else { P.D = D; daily(); } }
+const valid = r => !!r && r.v === 1 && typeof r.xp === 'number' && Array.isArray(r.games) && Array.isArray(r.reviews) && !!r.totals && !!r.streak;
+function adopt(raw) { const f = fresh(); P.oldSave = !raw.mistakes; D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup) }); P.D = D; daily(); }
+/* Reads an exported file. Markup is stripped, because parts of a save are shown on the page. */
+function parse(text) { let r; try { r = JSON.parse(text, (k, v) => typeof v === 'string' ? v.replace(/[<>]/g, '') : v); } catch (e) { return null; }
+  if (!valid(r)) return null; if (r.game) r.game.log = []; return r; }
 let timer = null;
-function save(now) { clearTimeout(timer); const go = () => { const t = JSON.stringify(D); try { if (native) native.postMessage(t); else localStorage.setItem(KEY, t); } catch (e) { D.reviews = D.reviews.slice(0, 2); } }; if (now) go(); else timer = setTimeout(go, 250); }
+function save(now) { clearTimeout(timer); const go = () => { const t = JSON.stringify(D); try { if (native) native.postMessage(t); else localStorage.setItem(KEY, t); } catch (e) { D.reviews = D.reviews.slice(0, 2); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e2) { console.error('save failed', e2); } } }; if (now) go(); else timer = setTimeout(go, 250); }
 
 const need = l => 80 + 40 * (l - 1);
 function level(xp) { let l = 1; while (xp >= need(l)) { xp -= need(l); l++; } return { l, into: xp, need: need(l), title: title(l) }; }
@@ -1235,7 +1258,8 @@ const TASKS = [
   { id: 'island', text: 'Finish today’s island', goal: 1, ev: 'island', xp: 45, k: 'm' },
   { id: 'award', text: 'Hold the Long Road or Top Patrol at the end of a game', goal: 1, ev: 'award', xp: 40, k: 'h' }
 ];
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const today = d => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dayPlus = n => { const d = new Date(); d.setDate(d.getDate() + n); return today(d); };
 const daySeed = d => { let h = 2166136261; for (const c of 'hexstead' + d) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h | 0; };
 const dayGap = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 function daily() { const t = today(); if (D.daily && D.daily.date === t) return D.daily;
@@ -1255,8 +1279,15 @@ function track(ev, n) { const out = [], d = daily();
 function addXP(x, out) { const a = level(D.xp).l; D.xp += x; const b = level(D.xp); if (b.l > a && out) out.push({ kind: 'level', l: b.l, title: b.title, newTitle: title(a) !== b.title }); save(); }
 function skill(cat, q) { const a = D.skills[cat] = D.skills[cat] || []; a.push(q); if (a.length > 40) a.shift(); }
 const skillAvg = c => { const a = D.skills[c]; return a && a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null; };
+/* Own mistakes come back as drills: solve once, then again two days later, and it is mastered. */
+function addMistake(m) { if (D.mistakes.some(x => x.st === m.st)) return; D.mistakes.push(Object.assign({ id: Date.now() + '-' + D.mistakes.length, date: today(), due: today(), hits: 0, tried: 0 }, m)); if (D.mistakes.length > 50) D.mistakes.shift(); save(); }
+const dueMistakes = () => D.mistakes.filter(x => x.due <= today()).sort((x, y) => x.tried - y.tried || x.was - y.was);
+function solveMistake(id, ok) { const x = D.mistakes.find(q => q.id === id); if (!x) return ''; x.tried++; let r = 'again';
+  if (!ok) x.hits = 0; else if (++x.hits >= 2) { D.mistakes = D.mistakes.filter(q => q !== x); D.mastered++; r = 'mastered'; } else { x.due = dayPlus(2); r = 'later'; }
+  save(); return r; }
+function report(x) { D.reports.push(Object.assign({ id: Date.now(), date: today() }, x)); if (D.reports.length > 40) D.reports.shift(); save(true); }
 function reset() { const g = D.settings; D = fresh(); D.settings = g; P.D = D; daily(); save(true); }
-const P = root.Progress = { load, save, level, nextTitle, TASKS, task, daily, today, daySeed, track, addXP, skill, skillAvg, reset, D };
+const P = root.Progress = { load, save, level, nextTitle, TASKS, task, daily, today, daySeed, track, addXP, skill, skillAvg, reset, D, parse, adopt, addMistake, dueMistakes, solveMistake, report };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script><script>
 /* Hexstead interface and game loop. */
@@ -1267,7 +1298,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const ic = B.icon, NM = ['Mara', 'Otto', 'Ines', 'Teo', 'Runa', 'Pia', 'Bjarne', 'Lio'], cap = t => t[0].toUpperCase() + t.slice(1);
 const CARD = { knight: ['Patrol', 'Move the bandit and steal a card. Most patrols (3+) holds Top Patrol, worth 2 points.'], vp: ['Landmark', 'Worth 1 point. Stays hidden from the others.'], roads: ['Road Crew', 'Build 2 roads for free.'], plenty: ['Windfall', 'Take any 2 resources from the bank.'], monopoly: ['Embargo', 'Name a resource. Everyone hands you all of theirs.'] };
 const COSTS = { road: 'wood, brick', settle: 'wood, brick, sheep, wheat', city: '2 wheat, 3 ore', dev: 'sheep, wheat, ore' };
-let view = 'home', G = null, Rv = null, Dr = null, tm = null, notes = [];
+let view = 'home', G = null, Rv = null, Dr = null, tm = null, Rp = null, Im = null;
 
 /* ---------- sound ---------- */
 let ac = null;
@@ -1286,12 +1317,13 @@ const gradeOf = q => C.label(q)[2];
 const badge = (q, big) => `<span class="score g-${gradeOf(q)}${big ? ' big' : ''}">${q}</span>`;
 
 function render() {
-  const app = $('#app'); document.body.dataset.view = view;
+  const app = $('#app'), typing = document.activeElement && document.activeElement.id === 'rpt'; document.body.dataset.view = view;
   const sc = app.querySelector('.feed'), keep = sc ? sc.scrollTop : 0;
   app.innerHTML = view === 'game' ? gameView() : nav() + `<main class="${view}">` + ({ home, drill: drillView, progress: progressView, review: reviewView, help: helpView, settings: settingsView })[view]() + '</main>';
+  if (typing && $('#rpt')) { const t = $('#rpt'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
   if (keep && view === 'review') { const n = app.querySelector('.feed'); if (n) n.scrollTop = keep; }
 }
-function go(v) { clearTimeout(tm); view = v; if (v === 'drill' && !Dr) newDrill('opening'); render(); if (v === 'game') tick(); window.scrollTo(0, 0); }
+function go(v) { clearTimeout(tm); view = v; Rp = null; if (v !== 'settings') Im = null; if (v === 'drill' && (!Dr || Dr.kind === 'mistakes')) newDrill(Dr ? 'mistakes' : 'opening'); render(); if (v === 'game') tick(); window.scrollTo(0, 0); }
 
 /* ---------- home ---------- */
 function home() {
@@ -1303,7 +1335,7 @@ function home() {
   return `${resume}<div class="cols"><section class="setup"><h1>Settle the island. Learn why you won.</h1><p class="lead">Play a full game against bots. The coach rates your decisions and explains each one.</p>
     ${bots}<div class="optrow"><label>Island</label>${seg('map', S.map, [['balanced', 'Balanced'], ['random', 'Wild']])}</div><div class="optrow"><label>Points to win</label>${seg('target', S.target, [[8, '8'], [10, '10'], [12, '12']])}</div><div class="optrow"><label>Dice</label>${seg('dice', S.dice, [['random', 'Random'], ['balanced', 'Even spread']])}</div><div class="optrow"><label>Coach</label>${seg('coach', P.D.settings.coach, [['live', 'After every move'], ['after', 'After the game']])}</div>
     <div class="startrow"><button class="btn pri xl" data-a="start">Start game</button><button class="btn xl" data-a="start:island">Play today’s island${d.island ? ' again' : ''}</button></div></section>
-    <aside class="side"><section><h2>Daily tasks <small>${P.D.streak.n ? P.D.streak.n + '-day streak' : 'finish one to start a streak'}</small></h2>${taskList(d)}</section><section><h2>Your skills</h2>${cats}<p class="tip">${weak ? `Lowest right now: ${C.CATS[weak]}. ${({ opening: 'Try the opening drill.', expansion: 'Try the target drill.', cities: 'Try the city drill.', bandit: 'Try the bandit drill.' })[weak] || 'Use hints in your next game to see what the coach would do.'}` : 'Skills fill in as you play games and solve drills.'}</p></section></aside></div>`;
+    <aside class="side"><section><h2>Daily tasks <small>${P.D.streak.n ? P.D.streak.n + '-day streak' : 'finish one to start a streak'}</small></h2>${taskList(d)}</section><section><h2>Your skills</h2>${cats}<p class="tip">${weak ? `Lowest right now: ${C.CATS[weak]}. ${({ opening: 'Try the opening drill.', expansion: 'Try the target drill.', cities: 'Try the city drill.', bandit: 'Try the bandit drill.' })[weak] || 'Use hints in your next game to see what the coach would do.'}` : 'Skills fill in as you play games and solve drills.'}</p>${P.dueMistakes().length ? `<p class="tip"><button class="link" data-a="kind:mistakes">Solve ${C.plural(P.dueMistakes().length, 'mistake')} from your games</button></p>` : ''}</section></aside></div>`;
 }
 const taskList = d => d.tasks.map(t => { const T = P.task(t.id); return `<div class="task ${t.done ? 'done' : ''}"><i class="tick">${t.done ? '✓' : ''}</i><div><span>${T.text}</span>${T.goal > 1 ? `<i class="bar"><u style="width:${t.n / T.goal * 100}%"></u></i>` : ''}</div><b>${T.goal > 1 && !t.done ? t.n + '/' + T.goal : '+' + T.xp + ' XP'}</b></div>`; }).join('') + `<p class="tip">${d.bonus ? 'All done for today. New tasks tomorrow.' : 'Finish all three for 50 extra XP.'}</p>`;
 
@@ -1344,8 +1376,11 @@ function apply(a) { // applies any action, writes the log and effects
   return r;
 }
 const snap = s => ({ vo: s.vo.slice(), vc: s.vc.slice(), eo: s.eo.slice(), robber: s.robber });
-function record(s, r, a, opening) {
-  if (!r) return; const rec = { turn: s.turn, r, snap: snap(s), a, hinted: !!G.hinted, retry: !!G.retrying }; if (opening) rec.st = JSON.stringify(s);
+const REPLAY = ['settle', 'road', 'city', 'robber', 'target', 'end'];
+function keepMistake(rec) { if (rec.hinted || rec.retry || rec.r.score >= 60 || !rec.st || !rec.a || !REPLAY.includes(rec.a.t)) return;
+  setTimeout(() => { try { if (C.replay(JSON.parse(rec.st), rec.a)) P.addMistake({ st: rec.st, a: rec.a, turn: rec.turn, was: rec.r.score, title: rec.r.title }); } catch (e) { console.error('mistake', e); } }, 60); }
+function record(s, r, a) {
+  if (!r) return; Rp = null; const rec = { turn: s.turn, r, snap: snap(s), a, hinted: !!G.hinted, retry: !!G.retrying, st: JSON.stringify(s) }; keepMistake(rec);
   G.recs.push(rec); G.hinted = false; G.retrying = false;
   if (!rec.hinted && !rec.retry) { if (r.title === 'Road and target' && r.score >= 68) track('goodroad'); if (r.cat === 'bandit' && r.score >= 84) track('greatbandit'); }
   G.marks = P.D.settings.coach === 'live' && r.score < 95 && (r.best || r.chosen) ? 'last' : null; if (P.D.settings.coach === 'live') G.tab = 'coach';
@@ -1355,7 +1390,7 @@ function human(a) { // every player move goes through here
   try { r = C.rate(s, 0, a, G.pin); } catch (e) { console.error('coach', e); }
   if (['settle', 'road', 'city'].includes(a.t)) before = JSON.stringify(s); else if (r || a.t === 'end') before = null;
   const st = r ? X.clone(s) : null, res = apply(a); if (!res.ok) return false;
-  if (r) record(st, r, a, op && a.t === 'settle'); else if (a.t !== 'end') G.marks = null;
+  Rp = null; if (r) record(st, r, a); else if (a.t !== 'end') G.marks = null;
   if (a.t === 'end' && !r) G.marks = null;
   G.undo = before && !(op && a.t === 'road') && s.phase !== 'over' ? before : null;
   if (a.t === 'city') track('city'); if (a.t === 'trade') track('trade');
@@ -1364,7 +1399,7 @@ function human(a) { // every player move goes through here
 }
 function actor() { const s = G.s; if (s.phase === 'discard') { const b = s.need.findIndex((x, i) => x && i > 0); return b > 0 ? b : 0; } return s.cur; }
 function tick() {
-  clearTimeout(tm); if (view !== 'game' || !G) return; const s = G.s;
+  clearTimeout(tm); if (view !== 'game' || !G || Rp) return; const s = G.s; // the game waits while a coach report is being written
   if (s.phase === 'over') { tm = setTimeout(finish, 900); return; }
   const p = actor(); if (p === 0) { if (s.phase === 'discard' && !G.disc) { G.disc = [0,0,0,0,0]; render(); } return; }
   if (G.offer) return;
@@ -1385,8 +1420,8 @@ function botOffer(p, a) {
 }
 function otherBots(p, a) { const s = G.s; for (let k = 1; k < s.n; k++) { const q = (p + k) % s.n; if (q !== 0 && AI.wantsTrade(s, q, p, a.get, a.give, s.p[q].bot)) { apply({ t: 'trade', to: q, give: a.give, get: a.get }); persist(); return; } } }
 function answer(yes) {
-  const o = G.offer, s = G.s; if (!o) return; G.offer = null; const r = C.rateTrade(s, 0, o.p, o.get, o.give, !yes), st = X.clone(s);
-  if (yes) { if (apply({ t: 'trade', to: 0, give: o.give, get: o.get }).ok) { record(st, r, { t: 'trade' }); track('trade'); } } else { if (r.score < 40) record(st, r, { t: 'trade' }); otherBots(o.p, o); }
+  const o = G.offer, s = G.s; if (!o) return; G.offer = null; const act = { t: 'answer', yes, from: o.p, give: o.get, get: o.give }; const r = C.rateTrade(s, 0, o.p, o.get, o.give, !yes), st = X.clone(s);
+  if (yes) { if (apply({ t: 'trade', to: 0, give: o.give, get: o.get }).ok) { record(st, r, act); track('trade'); } } else { if (r.score < 40) record(st, r, act); otherBots(o.p, o); }
   persist(); render(); tick();
 }
 /* player's own trade offers */
@@ -1411,7 +1446,7 @@ function spots() {
   return {};
 }
 function boardClick(k, i) {
-  if (view === 'drill') return answerDrill(i); if (view !== 'game' || !G) return; const s = G.s;
+  if (view === 'drill') return answerDrill(k, i); if (view !== 'game' || !G) return; const s = G.s;
   if (G.mode === 'target') { const r = C.rate(s, 0, { t: 'target', v: i }); G.pin = i; G.mode = null; record(s, r, { t: 'target', v: i }); G.undo = null; persist(); render(); return; }
   if (k === 'v') return human({ t: s.phase === 'setupV' || G.mode === 'settle' ? 'settle' : 'city', v: i });
   if (k === 'e') return human({ t: 'road', e: i });
@@ -1444,6 +1479,7 @@ function gameView() {
 }
 const bicon = k => k === 'road' ? `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 19L19 5" stroke="${B.PCOL[0]}" stroke-width="5" stroke-linecap="round"/></svg>` : k === 'settle' ? `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 21V11l8-7 8 7v10z" fill="${B.PCOL[0]}"/><path d="M10 21v-6h4v6z" fill="#fff"/></svg>` : `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M2 21V12l5-5 5 5V4l2-2h6l2 2v17z" fill="${B.PCOL[0]}"/><path d="M15 6h2v3h-2zM15 12h2v3h-2zM5 15h4v6H5z" fill="#fff"/></svg>`;
 function bankTab() { const s = G.s, rt = X.rates(s, 0); return `<div class="bank">${RES.map((r, i) => `<div>${ic(r, 22)}<span>${cap(r)}</span><b>${s.bank[i]} left</b><em>you pay ${rt[i]}:1</em></div>`).join('')}<div>${ic('card', 22)}<span>Charter cards</span><b>${s.deck.length} left</b><em></em></div></div><p class="tip">Harbors lower your rate. Build on one to use it.</p>`; }
+const reportUI = (src, rec) => Rp && Rp.rec === rec ? `<div class="rep"><label for="rpt">What would you have done, and why?</label><textarea id="rpt" rows="3" maxlength="600" placeholder="Optional">${esc(Rp.text)}</textarea><div class="row"><button class="btn sm pri" data-a="repsave">Save report</button><button class="btn sm ghost" data-a="repno">Cancel</button></div></div>` : rec.st ? `<div class="acts">${rec.reported ? '<span class="mut">Reported. You can export it in Settings.</span>' : `<button class="link quiet" data-a="rep:${src}">The coach is wrong here</button>`}</div>` : '';
 function card(rec, o) { const r = rec.r; o = o || {}; return `<article class="rate g-${r.grade}"><header>${badge(r.score, 1)}<div><h3>${r.title}</h3><span>${r.label}${r.rank && r.of > 1 ? `, ranked ${r.rank} of ${r.of}` : ''}${rec.hinted ? ', with a hint' : rec.retry ? ', retry' : ''}</span></div></header>${r.lines.map(l => `<p>${esc(l)}</p>`).join('')}${r.lesson && (r.score < 84 || o.full) ? `<p class="lesson">${r.lesson}</p>` : ''}${o.extra || ''}</article>`; }
 function coachTab(last, live) {
   const s = G.s, my = s.cur === 0 || (s.phase === 'discard' && s.need[0]), h = G.hint; let o = '';
@@ -1453,7 +1489,7 @@ function coachTab(last, live) {
   if (!live) return o + `<p class="tip">The coach is taking notes. You will see every rating after the game.</p>`;
   if (!last) return o + `<p class="tip">${h ? '' : 'Make a move and the coach will rate it here: your settlements, the spot you build toward, city upgrades, bandit moves, trades and discards.'}</p>`;
   const same = last.r.best && last.r.chosen, ex = `<div class="acts">${last.r.best || last.r.chosen ? `<button class="link" data-a="marks">${G.marks === 'last' ? 'Hide on island' : 'Show on island'}</button>` : ''}${G.undo && last.r.score < 84 ? '<button class="link" data-a="retry">Take back and try again</button>' : ''}</div>`;
-  return o + card(last, { extra: ex }) + (G.recs.length > 1 ? `<div class="prev">${G.recs.slice(0, -1).reverse().slice(0, 12).map(x => `<details><summary>${badge(x.r.score)}<span>${x.r.title}</span><small>${x.turn ? 'round ' + Math.ceil(x.turn / s.n) : 'opening'}</small></summary>${x.r.lines.map(l => `<p>${esc(l)}</p>`).join('')}</details>`).join('')}</div>` : '');
+  return o + card(last, { extra: ex + reportUI('live', last) }) + (G.recs.length > 1 ? `<div class="prev">${G.recs.slice(0, -1).reverse().slice(0, 12).map(x => `<details><summary>${badge(x.r.score)}<span>${x.r.title}</span><small>${x.turn ? 'round ' + Math.ceil(x.turn / s.n) : 'opening'}</small></summary>${x.r.lines.map(l => `<p>${esc(l)}</p>`).join('')}</details>`).join('')}</div>` : '');
 }
 function stepper(kind, arr, max) { return `<div class="steps">${RES.map((r, i) => `<div class="st"><button data-a="${kind}:${i}:1" ${max && arr[i] >= max[i] ? 'disabled' : ''} aria-label="More ${r}">+</button><span class="r-${r} ${arr[i] ? 'has' : ''}">${ic(r, 24)}<b>${arr[i]}</b></span><button data-a="${kind}:${i}:-1" ${arr[i] ? '' : 'disabled'} aria-label="Less ${r}">−</button></div>`).join('')}</div>`; }
 function bankDeal() { const s = G.s, t = G.trade, i = t.give.findIndex(x => x), n = sum(t.get); if (i < 0 || !n || t.give.filter(x => x).length !== 1 || t.get[i]) return null; return t.give[i] === X.rates(s, 0)[i] * n && t.get.every((k, r) => s.bank[r] >= k) ? { give: i } : null; }
@@ -1480,7 +1516,7 @@ function finish() {
   const t = (e, n) => out.push(...P.track(e, n)); t('game'); if (won) t('win'); if (pts[0] >= 8) t('eight'); if (lv.some(l => l >= 2)) t('hardbot'); if (acc >= 80) t('acc80'); if (s.lr === 0 || s.la === 0) t('award'); if (G.island) { t('island'); P.daily().island = true; }
   const op = cnt.filter(r => / settlement$/.test(r.r.title) && r.r.cat === 'opening'); if (op.length === 2 && op.every(r => r.r.score >= 85)) t('open85');
   Rv = { id: Date.now(), date: P.today(), won, place, pts, lv, acc, cats, xp, gained: P.D.xp - x0, hex: s.hex, ports: s.ports, turns: Math.ceil(s.turn / s.n), hist: s.hist, target: s.target,
-    p: s.p.map((q, i) => ({ name: q.name, bot: q.bot, vp: pts[i], got: q.act, exp: q.exp, blocked: q.blocked, lost: q.lost, stolen: q.stolen })), recs: G.recs.map(r => ({ turn: r.turn, r: r.r, snap: r.snap, hinted: r.hinted, retry: r.retry, st: r.st, a: r.st ? r.a : undefined })), final: snap(s), at: 0 };
+    p: s.p.map((q, i) => ({ name: q.name, bot: q.bot, vp: pts[i], got: q.act, exp: q.exp, blocked: q.blocked, lost: q.lost, stolen: q.stolen })), recs: G.recs.map(r => ({ turn: r.turn, r: r.r, snap: r.snap, hinted: r.hinted, retry: r.retry, st: r.st, a: r.a })), final: snap(s), at: 0 };
   P.D.games.push({ id: Rv.id, date: Rv.date, won, place, vp: pts[0], lv, acc, xp: Rv.gained, turns: Rv.turns }); if (P.D.games.length > 300) P.D.games.shift();
   P.D.reviews.unshift(Rv); P.D.reviews = P.D.reviews.slice(0, 6); P.D.game = null; G = null; P.save(true); go('review'); notify(out);
 }
@@ -1490,7 +1526,7 @@ function reviewView() {
   const worst = R.recs.map((r, i) => [r.r.score, i]).filter(x => x[0] < 60 && !R.recs[x[1]].retry).sort((a, b) => a[0] - b[0]).slice(0, 3);
   return `<section class="res"><div class="resh"><h1>${R.won ? 'You won' : `${nmE(w < 0 ? 1 : w)} won. You came ${['', 'first', 'second', 'third', 'fourth'][R.place]}.`}</h1><p>${R.pts[0]} points in ${R.turns} rounds. ${R.acc == null ? '' : `Decision score <b>${R.acc}</b>.`} <b>+${R.gained} XP</b> <span class="mut">(${R.xp.map(x => x[0] + ' +' + x[1]).join(', ')}${R.gained > R.xp.reduce((a, x) => a + x[1], 0) ? ', daily tasks' : ''})</span></p></div><button class="btn pri" data-a="start">Play again</button><button class="btn" data-a="go:home">Menu</button></section>
   <div class="rv"><section class="rvb">${B.draw(Object.assign(s, cur ? cur.snap : R.final), { marks: cur ? marksOf(cur.r, true) : [] })}<div class="legend"><span><i class="k you"></i>your choice</span><span><i class="k best"></i>coach’s pick</span></div></section>
-  <section class="rvs">${cur ? `<div class="step"><button class="btn sm" data-a="rv:${R.at - 1}" ${R.at ? '' : 'disabled'}>‹ Previous</button><span>Decision ${R.at + 1} of ${n}, ${cur.turn ? 'round ' + Math.ceil(cur.turn / R.p.length) : 'opening'}</span><button class="btn sm" data-a="rv:${R.at + 1}" ${R.at < n - 1 ? '' : 'disabled'}>Next ›</button></div>${card(cur, { full: 1, extra: cur.st && cur.r.best.v !== cur.r.chosen.v ? simBox('rv', cur) : '' })}` : ''}
+  <section class="rvs">${cur ? `<div class="step"><button class="btn sm" data-a="rv:${R.at - 1}" ${R.at ? '' : 'disabled'}>‹ Previous</button><span>Decision ${R.at + 1} of ${n}, ${cur.turn ? 'round ' + Math.ceil(cur.turn / R.p.length) : 'opening'}</span><button class="btn sm" data-a="rv:${R.at + 1}" ${R.at < n - 1 ? '' : 'disabled'}>Next ›</button></div>${card(cur, { full: 1, extra: (cur.st && / settlement$/.test(cur.r.title) && cur.r.cat === 'opening' && cur.r.best.v !== cur.r.chosen.v ? simBox('rv', cur) : '') + reportUI('rv', cur) })}` : ''}
   ${worst.length ? `<h2>Learn from these first</h2><div class="worst">${worst.map(([q, i]) => `<button data-a="rv:${i}">${badge(q)}<span>${R.recs[i].r.title}</span></button>`).join('')}</div>` : ''}
   <h2>All decisions</h2><div class="feed strip">${R.recs.map((r, i) => `<button data-a="rv:${i}" class="g-${r.r.grade} ${i === R.at ? 'on' : ''}" title="${r.r.title}: ${r.r.score}">${r.r.score}</button>`).join('')}</div></section></div>
   <div class="cols3"><section><h2>By skill</h2>${Object.keys(R.cats).map(k => `<div class="skill"><span>${C.CATS[k]}</span><i><u style="width:${R.cats[k]}%"></u></i><b>${R.cats[k]}</b></div>`).join('')}</section><section><h2>Dice</h2>${diceChart(R.hist)}</section><section><h2>Luck</h2><p class="lk"><b>${luck >= 0 ? '+' : '−'}${Math.abs(luck).toFixed(1)}</b> cards against the odds. ${Math.abs(luck) < 4 ? 'The dice were fair to you.' : luck > 0 ? 'The dice helped you.' : 'The dice were against you.'}</p><table><tr><th></th><th>Points</th><th>Cards rolled</th><th>Expected</th><th>Blocked</th></tr>${R.p.map((q, i) => `<tr><td><i class="chip" style="background:${B.PCOL[i]}"></i>${nmE(i)}</td><td>${q.vp}</td><td>${q.got}</td><td>${q.exp.toFixed(0)}</td><td>${q.blocked}</td></tr>`).join('')}</table></section></div>`;
@@ -1507,12 +1543,22 @@ function runSim(o) { const st = JSON.parse(o.st), c = { o, a: { w: 0, n: 0 }, b:
   render(); setTimeout(go2, 20); }
 
 /* ---------- drills ---------- */
-function newDrill(kind) { const d = C.drill(kind, (Math.random() * 1e9) | 0, ['You', 'Mara', 'Otto', 'Ines']); Dr = Object.assign({ res: null, count: Dr ? Dr.count : 0, tot: Dr ? Dr.tot : 0 }, d, { kind }); sim = null; }
-function answerDrill(i) { if (!Dr || Dr.res) return; const r = C.rateDrill(Dr, i); Dr.res = { r, st: Dr.kind === 'opening' ? JSON.stringify(Dr.s) : null }; Dr.count++; Dr.tot += r.score; P.D.totals.drills++; P.skill(r.cat, r.score); const x = 2 + Math.round(r.score / 12), out = []; P.addXP(x, out); notify(out); Dr.xp = x; track('drill'); if (r.score >= 90) track('drill90'); snd(r.score >= 68 ? 'good' : 'place'); render(); }
+function newDrill(kind) {
+  const base = { res: null, count: Dr ? Dr.count : 0, tot: Dr ? Dr.tot : 0, kind }; sim = null; Rp = null;
+  if (kind !== 'mistakes') { const d = C.drill(kind, (Math.random() * 1e9) | 0, ['You', 'Mara', 'Otto', 'Ines']); Dr = Object.assign(base, d, { kind, ask: C.DRILLS[kind].ask, spots: kind === 'bandit' ? { h: d.opts } : { v: d.opts } }); return; }
+  for (const m of P.dueMistakes()) { const s = JSON.parse(m.st), r = C.replay(s, m.a); if (r) { Dr = Object.assign(base, { m, s, ask: r.ask, spots: r.spots }); return; } P.D.mistakes = P.D.mistakes.filter(x => x !== m); }
+  Dr = Object.assign(base, { empty: true });
+}
+function answerDrill(k, i) { if (!Dr || Dr.res || Dr.empty) return; const m = Dr.m, a = m ? C.replayAct(Dr.s, m.a, k, i) : { t: { opening: 'settle', target: 'target', city: 'city', bandit: 'robber' }[Dr.kind], [k]: i }, r = C.rate(Dr.s, 0, a, null);
+  Dr.res = { r, a, turn: Dr.s.turn, st: JSON.stringify(Dr.s) }; if (m) Dr.out = P.solveMistake(m.id, r.score >= 84); Dr.count++; Dr.tot += r.score; P.D.totals.drills++; P.skill(r.cat, r.score); const x = 2 + Math.round(r.score / 12), out = []; P.addXP(x, out); notify(out); Dr.xp = x; track('drill'); if (r.score >= 90) track('drill90'); snd(r.score >= 68 ? 'good' : 'place'); render(); }
 function drillView() {
-  const d = Dr, k = C.DRILLS[d.kind], s = d.s, sp = d.res ? {} : d.kind === 'bandit' ? { h: d.opts } : { v: d.opts };
-  return `<div class="rv"><section class="rvb">${B.draw(s, { spots: sp, marks: d.res ? marksOf(d.res.r, true) : [] })}<div class="legend">${s.p.map((q, i) => `<span><i class="chip" style="background:${B.PCOL[i]}"></i>${i ? q.name : 'You'}${s.turn ? ` ${X.vp(s, i, true)} pts, ${sum(q.res)} cards` : ''}</span>`).join('')}</div></section>
-  <section class="rvs"><div class="kinds">${Object.keys(C.DRILLS).map(x => `<button data-a="kind:${x}" class="${x === d.kind ? 'on' : ''}"><b>${C.DRILLS[x].name}</b><span>${C.DRILLS[x].about}</span></button>`).join('')}</div><h1>${k.ask}</h1>${s.turn && d.kind !== 'bandit' ? `<p class="lead">Your hand: ${icons(s.p[0].res) || 'empty'}</p>` : ''}${d.res ? card(d.res, { full: 1, extra: `<ol class="alts">${d.res.r.alts.map(a => `<li><b>${esc(cap(a.name))}</b><span>${esc(a.note)}</span></li>`).join('')}</ol>${d.res.st && d.res.r.best.v !== d.res.r.chosen.v ? simBox('dr', d.res) : ''}` }) + `<div class="row"><button class="btn pri big" data-a="next">Next position</button><span class="mut">+${d.xp} XP</span></div>` : '<p class="tip">Click a highlighted spot on the island. No timer, so count the dots.</p>'}${d.count ? `<p class="tip">This session: ${d.count} solved, average ${Math.round(d.tot / d.count)}.</p>` : ''}</section></div>`;
+  const d = Dr, due = P.dueMistakes().length, later = P.D.mistakes.length - due;
+  const kinds = `<div class="kinds"><button data-a="kind:mistakes" class="wide ${d.kind === 'mistakes' ? 'on' : ''}"><b>Your mistakes${due ? ` <em>${due} open</em>` : ''}</b><span>Weak moves from your own games, until you solve them.${later ? ` ${later} come${later === 1 ? 's' : ''} back later.` : ''}${P.D.mastered ? ` ${P.D.mastered} mastered.` : ''}</span></button>${Object.keys(C.DRILLS).map(x => `<button data-a="kind:${x}" class="${x === d.kind ? 'on' : ''}"><b>${C.DRILLS[x].name}</b><span>${C.DRILLS[x].about}</span></button>`).join('')}</div>`;
+  if (d.empty) return `<div class="rv"><section class="rvs">${kinds}<h1>No open mistakes</h1><p class="lead">${later ? 'You solved everything that is due. The rest comes back in a day or two to check that it stuck.' : 'Play a game first. Moves rated below 60 land here, unless you used a hint.'}</p><button class="btn pri" data-a="go:home">Play a game</button></section></div>`;
+  const s = d.s, m = d.m, hand = s.turn && s.phase !== 'robber', simOk = d.res && d.res.r.cat === 'opening' && d.res.a.t === 'settle' && d.res.r.best.v !== d.res.r.chosen.v;
+  const msg = { again: 'Not solved yet. It stays on your list.', later: 'Solved. It comes back in two days to check that it stuck.', mastered: 'Mastered. This one is off your list.' }[d.out];
+  return `<div class="rv"><section class="rvb">${B.draw(s, { spots: d.res ? {} : d.spots, marks: d.res ? marksOf(d.res.r, true) : [] })}<div class="legend">${s.p.map((q, i) => `<span><i class="chip" style="background:${B.PCOL[i]}"></i>${i ? esc(q.name) : 'You'}${s.turn ? ` ${X.vp(s, i, true)} pts, ${sum(q.res)} cards` : ''}</span>`).join('')}</div></section>
+  <section class="rvs">${kinds}<h1>${d.ask}</h1>${m ? `<p class="lead">From your game on ${m.date}, ${m.turn ? 'round ' + Math.ceil(m.turn / s.n) : 'opening'}. You scored ${m.was} here (${esc(m.title.toLowerCase())}).</p>` : ''}${hand ? `<p class="lead">Your hand: ${icons(s.p[0].res) || 'empty'}</p>` : ''}${d.res ? card(d.res, { full: 1, extra: `${d.res.r.alts.length ? `<ol class="alts">${d.res.r.alts.map(a => `<li><b>${esc(cap(a.name))}</b><span>${esc(a.note)}</span></li>`).join('')}</ol>` : ''}${simOk ? simBox('dr', d.res) : ''}${reportUI('dr', d.res)}` }) + (m ? `<p class="solve ${d.out}">${msg}</p>` : '') + `<div class="row"><button class="btn pri big" data-a="next">${m ? 'Next mistake' : 'Next position'}</button><span class="mut">+${d.xp} XP</span></div>` : '<p class="tip">Click a highlighted spot on the island. No timer, so count the dots.</p>'}${d.count ? `<p class="tip">This session: ${d.count} answered, average ${Math.round(d.tot / d.count)}.</p>` : ''}</section></div>`;
 }
 
 /* ---------- progress, help, settings ---------- */
@@ -1525,7 +1571,21 @@ function progressView() {
 }
 function line(a) { const W = 640, H = 190, x = i => 34 + i * (W - 60) / (a.length - 1), y = q => 12 + (100 - q) * (H - 40) / 100; return `<svg class="line" viewBox="0 0 ${W} ${H}" role="img" aria-label="Decision score by game">${[0, 50, 100].map(q => `<line x1="34" x2="${W - 26}" y1="${y(q)}" y2="${y(q)}" class="gr"/><text x="26" y="${y(q) + 4}" text-anchor="end">${q}</text>`).join('')}<polyline points="${a.map((g, i) => x(i) + ',' + y(g.acc)).join(' ')}"/>${a.map((g, i) => `<g class="pt"><circle cx="${x(i)}" cy="${y(g.acc)}" r="14" fill="transparent"/><circle class="d" cx="${x(i)}" cy="${y(g.acc)}" r="4.500"/><title>${g.date}: score ${g.acc}, ${g.won ? 'won' : 'place ' + g.place}</title></g>`).join('')}<text x="${x(a.length - 1)}" y="${y(a[a.length - 1].acc) - 12}" text-anchor="end" class="lbl">${a[a.length - 1].acc}</text></svg>`; }
 function helpView() { return `<article class="doc"><h1>How to play</h1><p>Be the first to reach 10 points. Settlements are worth 1, cities 2. The Long Road (5 or more connected roads) and Top Patrol (3 or more patrols played) are worth 2 each. Landmark cards are worth 1.</p><h2>Your turn</h2><ol><li>Roll the dice. Every settlement next to a hex with that number earns 1 resource, every city 2.</li><li>Trade with players, or with the bank at 4:1. Harbors improve that to 3:1 or 2:1.</li><li>Build, then end your turn.</li></ol><h2>Costs</h2><table class="hist">${[['Road', 'road'], ['Settlement', 'settle'], ['City', 'city'], ['Charter card', 'dev']].map(([n, k]) => `<tr><td>${n}</td><td>${icons(X.COST[k])}</td></tr>`).join('')}</table><p>Settlements must be at least two edges apart from every other settlement and connect to your own road.</p><h2>Rolling a 7</h2><p>Anyone with more than 7 cards discards half. The roller moves the bandit, which blocks a hex, and steals a card from a neighbour.</p><h2>Charter cards</h2><table class="hist">${X.DEV.map(d => `<tr><td>${CARD[d][0]}</td><td>${CARD[d][1]}</td></tr>`).join('')}</table><p>You can play one per turn, but not on the turn you bought it.</p><h2>How the coach rates</h2><p>For each decision the coach scores every legal option and compares yours with the best. It counts dots, how scarce a resource is on this island, which resources and numbers you already have, harbors, room to grow, how many turns a plan takes, how close rivals are, who can pay first, and whether a road right now would lock them out of a spot. Dots are the small marks under each number: one dot is one of the 36 dice combinations. The weights were tuned by letting bots play thousands of games. The coach is a strong guide, not a perfect one.</p><h2>Shortcuts</h2><p><kbd>Space</kbd> roll or end turn, <kbd>R</kbd> road, <kbd>S</kbd> settlement, <kbd>C</kbd> city, <kbd>D</kbd> charter card, <kbd>T</kbd> trade, <kbd>H</kbd> hint, <kbd>Esc</kbd> cancel. In a review, use the arrow keys.</p></article>`; }
-function settingsView() { const S = P.D.settings; return `<article class="doc"><h1>Settings</h1><div class="optrow"><label for="nm">Your name</label><input id="nm" maxlength="14" value="${esc(P.D.name)}"></div><div class="optrow"><label>Bot speed</label>${seg('speed', S.speed, [['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']])}</div><div class="optrow"><label>Coach</label>${seg('coach', S.coach, [['live', 'After every move'], ['after', 'After the game']])}</div><div class="optrow"><label>Sound</label>${seg('sound', S.sound, [[true, 'On'], [false, 'Off']])}</div><div class="optrow"><label>Bots offer you trades</label>${seg('offers', S.offers, [[true, 'On'], [false, 'Off']])}</div><h2>Your data</h2><p>Everything is stored on this computer. Nothing is sent anywhere.</p>${settingsView.ask ? '<p><b>Delete all levels, games and skills?</b> This cannot be undone.</p><div class="row"><button class="btn danger" data-a="reset:1">Delete everything</button><button class="btn" data-a="reset:0">Keep it</button></div>' : '<button class="btn" data-a="reset">Reset progress</button>'}</article>`; }
+const brief = d => `level ${P.level(d.xp).l}, ${C.plural(d.games.length, 'game')}${d.game ? ', one in progress' : ''}`;
+function dataBox() { const n = P.D.reports.length;
+  const imp = Im && Im.d ? `<p><b>Replace your progress on this computer?</b> Here: ${brief(P.D)}. In the file: ${brief(Im.d)}.</p><div class="row"><button class="btn pri" data-a="importgo">Replace with the file</button><button class="btn" data-a="importno">Keep mine</button></div>` : `<div class="row"><button class="btn" data-a="export">Export progress</button><button class="btn" data-a="import">Import progress</button>${Im && Im.undo ? '<button class="btn ghost" data-a="importundo">Undo import</button>' : ''}</div>`;
+  return `<p>To move to another computer, export here and import the file there. It holds your levels, games, skills, mistakes and the game in progress.</p>${imp}<input type="file" id="imp" accept=".json,application/json" hidden>
+  <h2>Coach reports</h2><p>${n ? `${C.plural(n, 'report')} saved, each with the exact position.` : 'When a rating looks wrong, use “The coach is wrong here” below it. The exact position is saved here.'}</p>${n ? '<div class="row"><button class="btn" data-a="exportrep">Export reports</button><button class="btn ghost" data-a="clearrep">Delete reports</button></div>' : ''}`; }
+function settingsView() { const S = P.D.settings; return `<article class="doc"><h1>Settings</h1><div class="optrow"><label for="nm">Your name</label><input id="nm" maxlength="14" value="${esc(P.D.name)}"></div><div class="optrow"><label>Bot speed</label>${seg('speed', S.speed, [['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']])}</div><div class="optrow"><label>Coach</label>${seg('coach', S.coach, [['live', 'After every move'], ['after', 'After the game']])}</div><div class="optrow"><label>Sound</label>${seg('sound', S.sound, [[true, 'On'], [false, 'Off']])}</div><div class="optrow"><label>Bots offer you trades</label>${seg('offers', S.offers, [[true, 'On'], [false, 'Off']])}</div><h2>Your data</h2><p>Everything is stored on this computer. Nothing is sent anywhere.</p>${dataBox()}<h2>Reset</h2>${settingsView.ask ? '<p><b>Delete all levels, games and skills?</b> This cannot be undone.</p><div class="row"><button class="btn danger" data-a="reset:1">Delete everything</button><button class="btn" data-a="reset:0">Keep it</button></div>' : '<button class="btn" data-a="reset">Reset progress</button>'}</article>`; }
+
+/* ---------- files ---------- */
+const nativeFile = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.exportFile;
+function saveFile(name, text) { if (nativeFile) return nativeFile.postMessage({ name, text }); const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = name; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast(`<b>File saved</b>${esc(name)}`); }
+window.hexsteadExported = ok => toast(ok ? '<b>File saved</b>' : 'The file could not be saved.', ok ? '' : 'warn');
+function swapped() { G = Rv = Dr = Rp = null; P.save(true); if (P.oldSave) seedMistakes(); }
+function readImport(text) { const d = P.parse(text); if (!d) { toast('This is not a Hexstead progress file.', 'warn'); return; } Im = { d }; render(); }
+/* Saves from before mistake drills existed: take what the stored reviews still hold. */
+function seedMistakes() { P.D.reviews.forEach(R => R.recs.forEach(keepMistake)); }
 
 /* ---------- input ---------- */
 const bump = (a, i, d, mx) => { a[i] = Math.max(0, Math.min(mx == null ? 19 : mx, a[i] + d)); };
@@ -1546,22 +1606,32 @@ const on = {
   dev: k => { if (k === 'monopoly' || k === 'plenty') { G.pick = { kind: k, res: [0,0,0,0,0] }; G.trade = null; render(); } else human({ t: k }); }, unpick: () => { G.pick = null; render(); }, mono: r => { G.pick = null; human({ t: 'monopoly', r: +r }); },
   plenty: (i, d) => { if (+d > 0 && sum(G.pick.res) >= 2) return; bump(G.pick.res, i, +d); render(); }, plentygo: () => { const r = G.pick.res; G.pick = null; human({ t: 'plenty', res: r }); },
   rv: i => { if (i >= 0 && i < Rv.recs.length) { Rv.at = +i; sim = null; render(); } }, open: id => { Rv = P.D.reviews.find(r => r.id === +id); go('review'); }, sim: k => runSim(k === 'rv' ? Rv.recs[Rv.at] : Dr.res),
-  kind: k => { newDrill(k); render(); }, next: () => { newDrill(Dr.kind); render(); },
-  reset: k => { if (k === '1') { P.reset(); G = Rv = null; settingsView.ask = false; } else settingsView.ask = k !== '0'; render(); }
+  kind: k => { newDrill(k); if (view !== 'drill') go('drill'); else render(); },
+  rep: src => { Rp = { rec: src === 'live' ? G.recs[G.recs.length - 1] : src === 'rv' ? Rv.recs[Rv.at] : Dr.res, src, text: '' }; clearTimeout(tm); render(); $('#rpt').focus(); },
+  repno: () => { Rp = null; render(); tick(); },
+  repsave: () => { const { rec, text } = Rp, r = rec.r; rec.reported = true; P.report({ note: text.trim(), turn: rec.turn, title: r.title, score: r.score, lines: r.lines, chosen: r.chosen, best: r.best, a: rec.a, st: rec.st }); Rp = null; toast('<b>Report saved</b>Export it in Settings to pass it on.'); render(); tick(); },
+  export: () => saveFile(`hexstead-progress-${P.today()}.json`, JSON.stringify(P.D)),
+  exportrep: () => saveFile(`hexstead-coach-reports-${P.today()}.json`, JSON.stringify({ hexsteadReports: 1, reports: P.D.reports }, null, 1)),
+  clearrep: () => { P.D.reports = []; P.save(true); render(); },
+  import: () => $('#imp').click(),
+  importgo: () => { const old = JSON.stringify(P.D); P.adopt(Im.d); swapped(); Im = { undo: old }; render(); toast('<b>Progress imported</b>'); }, importno: () => { Im = null; render(); },
+  importundo: () => { P.adopt(JSON.parse(Im.undo)); swapped(); Im = null; render(); toast('Your previous progress is back.'); }, next: () => { newDrill(Dr.kind); render(); },
+  reset: k => { if (k === '1') { P.reset(); G = Rv = Dr = null; Im = null; settingsView.ask = false; } else settingsView.ask = k !== '0'; render(); }
 };
 const setS = (k, v) => { P.D.settings[k] = v === 'true' ? true : v === 'false' ? false : v; P.save(); render(); }, setU = (k, v) => { P.D.setup[k] = isNaN(+v) ? v : +v; P.save(); render(); };
 ['speed', 'coach', 'sound', 'offers'].forEach(k => { on[k] = v => setS(k, v); }); ['map', 'target2', 'dice'].forEach(k => { on[k] = v => setU(k, v); });
 [0, 1, 2].forEach(i => { on['bot' + i] = v => { P.D.setup.bots[i] = v === 'x' ? null : +v; P.save(); render(); }; });
 const tgt = on.target; on.target = v => v ? setU('target', v) : tgt();
 document.addEventListener('click', e => { const sp = e.target.closest('.sv,.se,.sh'); if (sp) { const k = sp.classList[0][1]; return boardClick(k, +sp.dataset[k]); } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [f, ...x] = b.dataset.a.split(':'); if (on[f]) on[f](...x); });
-document.addEventListener('change', e => { if (e.target.id === 'nm') { P.D.name = e.target.value.trim() || 'You'; P.save(); } });
-document.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
+document.addEventListener('input', e => { if (e.target.id === 'rpt' && Rp) Rp.text = e.target.value; });
+document.addEventListener('change', e => { if (e.target.id === 'imp' && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; f.text().then(readImport, () => toast('The file could not be read.', 'warn')); return; } if (e.target.id === 'nm') { P.D.name = e.target.value.trim() || 'You'; P.save(); } });
+document.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (view === 'review' && Rv) { if (k === 'arrowright') on.rv(Rv.at + 1); if (k === 'arrowleft') on.rv(Rv.at - 1); return; }
-  if (view === 'drill' && k === ' ' && Dr.res) { e.preventDefault(); on.next(); return; } if (view !== 'game' || !G) return;
+  if (view === 'drill' && k === ' ' && Dr && Dr.res) { e.preventDefault(); on.next(); return; } if (view !== 'game' || !G) return;
   const c = a => { const b = document.querySelector(`[data-a="${a}"]`); if (b && !b.disabled) b.click(); };
   if (k === ' ') { e.preventDefault(); if (!e.repeat) c('primary'); } else if (k === 'r') c('mode:road'); else if (k === 's') c('mode:settle'); else if (k === 'c') c('mode:city'); else if (k === 'd') c('buy'); else if (k === 't') c('trade'); else if (k === 'h') c('hint'); else if (k === 'escape') { G.mode = G.s.free ? 'road' : null; G.trade = G.pick = G.hint = G.victim = null; G.help = false; render(); } });
 window.addEventListener('error', e => { console.error(e.message); }); window.addEventListener('beforeunload', () => P.save(true));
-P.load(); render();
+P.load(); if (P.oldSave) seedMistakes(); render();
 window.HexsteadDebug = { get G() { return G; }, on, boardClick, spots, go, get view() { return view; } };
 })();
 </script>
