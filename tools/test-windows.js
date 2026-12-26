@@ -75,6 +75,8 @@ const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
   const file = path.join(out, 'Export mit Ümläut.json'), changed = path.join(out, 'import.json');
 
+  const hosts = l => fs.appendFileSync(path.join(process.env.SystemRoot, 'System32', 'drivers', 'etc', 'hosts'), `\r\n127.0.0.1 ${l}\r\n`); // only on GitHub, on a machine that is thrown away
+  if (process.env.GITHUB_ACTIONS) hosts('hexstead.hexstead.workers.dev'); // the test must not show up on the real friends server
   let g = await start();
   check('first start without a save', await g.run('window.__SAVE__ === undefined'));
   check('nothing is loaded from the network', await g.run(`new Promise(r => { const i = new Image(); i.onload = () => r(false); i.onerror = () => r(true); i.src = 'https://github.com/favicon.ico'; })`));
@@ -89,6 +91,7 @@ const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
   const turn = await g.run('HexsteadDebug.G.s.turn');
 
   await g.run(`HexsteadDebug.go('settings')`);
+  check('playing alone does not connect to the friends server', await g.run(`Hub.state === 'off' && Hub.server === 'hexstead.hexstead.workers.dev'`));
   await g.run(click('export')); dialog('', 2); await wait(300);
   check('export can be cancelled', !(await g.run(text)).includes('File saved'));
   await g.run(click('export')); dialog(file);
@@ -139,7 +142,7 @@ const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
   g = await start(); check('rating and result are back after reopening', JSON.stringify(r1) === await rating(g) && await g.run('Progress.D.games.some(x => x.net && x.net[0] === "Gast")')); await g.close();
 
   /* the friends list: the real server code under a workers.dev name on this computer. Changes the hosts file, so only on GitHub. */
-  if (process.env.GITHUB_ACTIONS) { const name = 'hexstead-test.workers.dev', flags = ['--ignore-certificate-errors', '--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets']; fs.appendFileSync(path.join(process.env.SystemRoot, 'System32', 'drivers', 'etc', 'hosts'), `\r\n127.0.0.1 ${name}\r\n`);
+  if (process.env.GITHUB_ACTIONS) { const name = 'hexstead-test.workers.dev', flags = ['--ignore-certificate-errors', '--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets']; hosts(name);
     const log = fs.openSync(path.join(out, 'server.log'), 'w'); spawn('npx wrangler dev --ip 127.0.0.1 --port 443 --local-protocol https', { cwd: path.join(root, 'server'), shell: true, stdio: ['ignore', log, log] });
     await until('friends server', () => new Promise(r => { const q = require('https').get({ host: '127.0.0.1', port: 443, rejectUnauthorized: false }, a => { a.resume(); r(a.statusCode === 200); }); q.on('error', () => r(false)); }), 60000);
     g = await start(' ' + flags.join(' ')); const e = spawn(edge, ['--headless=new', '--no-first-run', '--remote-debugging-port=9445', '--user-data-dir=' + dir + '2', ...flags, 'file:///' + path.join(root, 'windows', 'Hexstead.html').replace(/\\/g, '/').replace(/ /g, '%20')], { stdio: 'ignore' }), f = await attach(9445, 'Hexstead.html');

@@ -43,7 +43,7 @@ Progress is not part of the repository. To move it, use Settings, Export progres
 
 2 to 4 people, each with their own copy of the same version. There is no game server and no account.
 
-**With the friends list:** swap friend codes once, then see who is online and invite with a click. Someone who drops out is called back without a code. This needs a small free server that one of you sets up, see [server/README.md](server/README.md). Without it, or if it is down, codes work for every game:
+**With the friends list:** swap friend codes once, then see who is online and invite with a click. Someone who drops out is called back without a code. A small server behind it passes the invites on, see [server/README.md](server/README.md). If it is down, codes work for every game:
 
 1. The host opens Friends, picks the map and the rules, sets a seat to Friend and creates an invite, a text of about 700 characters. Send it over any messenger.
 2. The friend pastes it under Join a game and sends the answer code back. The host pastes that, and the computers are linked.
@@ -65,4 +65,4 @@ Checks: `node tools/map-test.js` (every map, the discard limit), `node tools/roo
 - Export and import work in any browser. The apps show their own save dialog through `window.webkit.messageHandlers.exportFile`.
 - `tools/replay.js` re-rates exported coach reports with the current coach.
 - The other scripts in `tools/` are written for Apple's `jsc` shell (`print`, `readFile`, `arguments`); on Windows they need small changes to run with Node.
-- Keep it offline: no network requests, except the direct connections of games with friends and the friends server, if one was entered.
+- Keep it offline: no network requests, except the direct connections of games with friends and the friends server once Friends was opened.

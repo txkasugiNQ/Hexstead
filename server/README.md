@@ -1,6 +1,8 @@
 # Friends server
 
-Shows who of your friends is online and passes invites on, so that nobody has to send codes around. One person in your group sets it up once; everyone else gets its address with the friend code.
+**Hexstead comes with the address of a running server (`SERVER` in `app/hub.js`), so players have nothing to set up.** This page is for running your own.
+
+Shows who of your friends is online and passes invites on, so that nobody has to send codes around. With your own server, one person sets it up once; everyone else gets its address with the friend code.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/txkasugiNQ/Hexstead/tree/main/server)
 
