@@ -1,0 +1,9 @@
+{
+  // For Cloudflare, when this whole repository is connected: deploy the friends server (see server/README.md), not the game as a web page.
+  "name": "hexstead",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-04-07",
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "workers_dev": true
+}

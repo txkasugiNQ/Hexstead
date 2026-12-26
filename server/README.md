@@ -8,6 +8,8 @@ Shows who of your friends is online and passes invites on, so that nobody has to
 2. Cloudflare shows the address, something like `hexstead-friends.yourname.workers.dev`. Opened in a browser, it answers "The Hexstead friends server is running."
 3. In Hexstead: Settings, Friends list, enter the address, Save. Your friend code is then under Friends.
 
+Connecting the whole repository in Cloudflare (Workers & Pages, Create, import a repository) works too: `wrangler.jsonc` in the main folder points to this server, and every push to `main` updates it.
+
 With Node.js instead of the button: `npm install`, `npx wrangler login`, `npx wrangler deploy` in this folder.
 
 ## What it does and does not know
