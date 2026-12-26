@@ -3,15 +3,15 @@
 'use strict';
 const KEY = 'hexstead-save';
 const fresh = () => ({ v: 1, name: 'You', xp: 0, skills: {}, games: [], reviews: [], daily: null, streak: { n: 0, last: null, best: 0 }, totals: { drills: 0 }, drillBest: {},
-  settings: { sound: true, speed: 'normal', coach: 'live', offers: true, helper: 'ask' }, setup: { bots: [1, 1, 1], map: 'balanced', target: 10, dice: 'random' }, game: null, mistakes: [], mastered: 0, reports: [],
+  settings: { sound: true, speed: 'normal', coach: 'live', offers: true, helper: 'ask' }, setup: { bots: [1, 1, 1], map: 'balanced', shape: 'classic', limit: 8, target: 10, dice: 'random' }, game: null, mistakes: [], mastered: 0, reports: [],
   /* friends: own id and rating, people met; hosted: the unfinished game run here; table: own notes on the unfinished game with friends; pending: results that did not reach a player yet */
-  friends: { id: null, rating: 1000, n: 0, met: {}, setup: { seats: ['f', 'x', 'x'], map: 'balanced', target: 10, dice: 'random' } }, hosted: null, table: null, pending: {} });
+  friends: { id: null, rating: 1000, n: 0, met: {}, setup: { seats: ['f', 'x', 'x'], map: 'balanced', shape: 'classic', limit: 8, target: 10, dice: 'random' } }, hosted: null, table: null, pending: {} });
 let D = fresh();
 const native = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.save;
 function load() { let raw = null; try { raw = native ? root.__SAVE__ : localStorage.getItem(KEY); if (typeof raw === 'string') raw = JSON.parse(raw); } catch (e) { raw = null; }
   if (valid(raw)) adopt(raw); else { P.D = D; daily(); } }
 const valid = r => !!r && r.v === 1 && typeof r.xp === 'number' && Array.isArray(r.games) && Array.isArray(r.reviews) && !!r.totals && !!r.streak;
-function adopt(raw) { const f = fresh(); P.oldSave = !raw.mistakes; D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup), friends: Object.assign(f.friends, raw.friends) }); P.D = D; daily(); }
+function adopt(raw) { const f = fresh(); P.oldSave = !raw.mistakes; D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup), friends: Object.assign(f.friends, raw.friends, { setup: Object.assign(f.friends.setup, raw.friends && raw.friends.setup) }) }); P.D = D; daily(); }
 /* Reads an exported file. Markup is stripped, because parts of a save are shown on the page. */
 function parse(text) { let r; try { r = JSON.parse(text, (k, v) => typeof v === 'string' ? v.replace(/[<>]/g, '') : v); } catch (e) { return null; }
   if (!valid(r)) return null; if (r.game) r.game.log = []; if (r.table) r.table.log = []; return r; }
@@ -74,6 +74,9 @@ function me() { const f = D.friends; if (!f.id) { f.id = Array.from(crypto.getRa
 function friendGame(seats, pts, winner) { const f = D.friends, dr = root.Rooms.rate(seats, pts, winner), val = i => i === winner ? 1e6 : pts[i];
   seats.forEach((q, i) => { if (!i || !q.id) return; const m = f.met[q.id] = Object.assign({ n: 0, up: 0, down: 0 }, f.met[q.id]); m.name = q.name; m.n++; m.r = q.r + dr[i]; m.last = today(); if (val(0) > val(i)) m.up++; if (val(0) < val(i)) m.down++; });
   f.rating += dr[0]; f.n++; save(); return dr[0]; }
-function reset() { const g = D.settings; D = fresh(); D.settings = g; P.D = D; daily(); save(true); }
-const P = root.Progress = { load, save, level, nextTitle, TASKS, task, daily, today, daySeed, track, addXP, skill, skillAvg, reset, D, parse, adopt, addMistake, dueMistakes, solveMistake, report, me, friendGame };
+/* The name belongs to this copy of the game: asked for once at the first start, then kept, also when everything else is reset. */
+const named = () => !!D.name && D.name !== 'You';
+function rename(t) { t = String(t).replace(/[<>"&]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim(); if (!t || t.toLowerCase() === 'you') return false; D.name = t; save(true); return true; }
+function reset() { const g = D.settings, n = D.name; D = fresh(); D.settings = g; D.name = n; P.D = D; daily(); save(true); }
+const P = root.Progress = { load, save, level, nextTitle, TASKS, task, daily, today, daySeed, track, addXP, skill, skillAvg, reset, D, parse, adopt, addMistake, dueMistakes, solveMistake, report, me, friendGame, named, rename };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

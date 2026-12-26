@@ -6,13 +6,22 @@ const COST = { road: [1,1,0,0,0], settle: [1,1,1,1,0], city: [0,0,0,2,3], dev: [
 const DEV = ['knight', 'vp', 'roads', 'plenty', 'monopoly'];
 const PIPS = [0,0,1,2,3,4,5,0,5,4,3,2,1];
 
-/* ---------- topology (never changes) ---------- */
-const T = (function () {
-  const S3 = Math.sqrt(3), hexes = [], verts = [], edges = [], vk = {}, ek = {};
-  for (let r = -2; r <= 2; r++) for (let q = -2; q <= 2; q++) {
-    if (Math.abs(q + r) > 2) continue;
-    hexes.push({ q, r, x: S3 * (q + r / 2), y: 1.5 * r, v: [], e: [], nb: [] });
-  }
+/* ---------- maps ----------
+   Each map is drawn with one x per hex; the rows are offset by half a hex, so neighbours sit two columns apart. ports: how many harbors. */
+const SHAPES = {
+  classic: { name: 'Classic', about: 'The round island. Short ways, everyone meets in the middle.', rows: ['  x x x  ', ' x x x x ', 'x x x x x', ' x x x x ', '  x x x  '] },
+  lagoon: { name: 'Lagoon', about: 'Water in the middle. Roads run around it, and it is easy to get cut off.', rows: ['  x x x x  ', ' x x x x x ', 'x x     x x', ' x x x x x ', '  x x x x  '] },
+  crescent: { name: 'Crescent', about: 'Two arms around a bay, with a long coast and many harbors in reach.', rows: ['   x x x x x   ', '  x x x x x x  ', ' x x       x x ', 'x x         x x'] },
+  narrows: { name: 'Narrows', about: 'Two halves with one crossing between them. Whoever holds it decides who gets through.', rows: [' x x     x x ', 'x x x   x x x', ' x x x x x x ', 'x x x   x x x'] },
+  coast: { name: 'Long Coast', about: 'A narrow strip of land. Only two directions to grow, so the opening counts double.', rows: [' x x x x x x ', 'x x x x x x x', ' x x x x x x '] },
+  big: { name: 'Big Island', about: 'Half as much land again. Room for everyone, best with 3 or 4 players.', ports: 11, rows: ['  x x x x x  ', ' x x x x x x ', 'x x x x x x x', ' x x x x x x ', '  x x x x x  '] }
+};
+const shapeOf = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(SHAPES, id) ? id : 'classic';
+
+/* ---------- topology (hexes, crossings, edges of a map; never changes) ---------- */
+function build(rows) {
+  const S3 = Math.sqrt(3), hexes = [], verts = [], edges = [], vk = {}, ek = {}, mid = (rows[0].length - 1) / 2, mr = (rows.length - 1) / 2;
+  rows.forEach((row, i) => { for (let c = 0; c < row.length; c++) if (row[c] === 'x') { const r = i - mr, q = (c - mid - r) / 2; hexes.push({ q, r, x: S3 * (q + r / 2), y: 1.5 * r, v: [], e: [], nb: [] }); } });
   hexes.forEach((h, hi) => {
     for (let k = 0; k < 6; k++) {
       const a = Math.PI / 180 * (60 * k - 90), x = h.x + Math.cos(a), y = h.y + Math.sin(a);
@@ -33,10 +42,14 @@ const T = (function () {
   });
   edges.forEach(e => { e.x = (verts[e.a].x + verts[e.b].x) / 2; e.y = (verts[e.a].y + verts[e.b].y) / 2;
     if (e.h.length === 2) { hexes[e.h[0]].nb.push(e.h[1]); hexes[e.h[1]].nb.push(e.h[0]); } });
-  const coast = edges.map((e, i) => i).filter(i => edges[i].h.length === 1)
-    .sort((i, j) => Math.atan2(edges[i].y, edges[i].x) - Math.atan2(edges[j].y, edges[j].x));
+  /* the outer shore as a closed walk; the shore of a lagoon is a shorter walk and gets no harbors */
+  const ang = i => Math.atan2(edges[i].y, edges[i].x), shore = edges.map((e, i) => i).filter(i => edges[i].h.length === 1).sort((i, j) => ang(i) - ang(j)), seen = new Set(); let coast = [];
+  shore.forEach(i0 => { if (seen.has(i0)) return; const walk = []; let i = i0, v = edges[i0].b, area = 0;
+    do { seen.add(i); walk.push(i); const u = v, e = verts[u].e.find(k => k !== i && edges[k].h.length === 1); v = edges[e].a === u ? edges[e].b : edges[e].a; area += verts[u].x * verts[v].y - verts[v].x * verts[u].y; i = e; } while (i !== i0);
+    if (area < 0) walk.push(...walk.splice(1).reverse()); if (walk.length > coast.length) coast = walk; });
   return { hexes, verts, edges, coast };
-})();
+}
+const tops = Object.create(null), topo = s => tops[s.shape] || (tops[shapeOf(s.shape)] = tops[shapeOf(s.shape)] || build(SHAPES[shapeOf(s.shape)].rows));
 
 /* ---------- random ---------- */
 function rnd(s) {
@@ -52,7 +65,8 @@ function shuffle(s, a) {
 const sum = a => { let t = 0; for (let i = 0; i < a.length; i++) t += a[i]; return t; };
 
 /* ---------- setup ---------- */
-function makeBoard(s, balanced) {
+function classicLand(s, balanced) { // kept as it always was, so that a seed still gives the same island
+  const T = topo(s);
   const land = [0,0,0,0,3,3,3,3,2,2,2,2,1,1,1,4,4,4,-1];
   const nums = [2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12];
   for (let tries = 0; ; tries++) {
@@ -74,23 +88,51 @@ function makeBoard(s, balanced) {
       for (let v = 0; v < 54 && ok; v++) if (sum(T.verts[v].h.map(h => PIPS[hex[h].n])) > 12) ok = false;
       for (let i = 0; i < 19 && ok; i++) if (T.hexes[i].nb.filter(j => hex[j].t === hex[i].t).length > 1) ok = false;
     }
-    if (ok) { s.hex = hex; break; }
+    if (ok) return hex;
   }
-  const types = shuffle(s, [-1,-1,-1,-1,0,1,2,3,4]), gaps = [3,4,3,3,4,3,3,4,3];
-  let at = Math.floor(rnd(s) * 30);
-  s.ports = []; s.vport = new Array(54).fill(null);
-  types.forEach((t, i) => {
-    const e = T.coast[at % 30]; s.ports.push({ e, t });
-    s.vport[T.edges[e].a] = t; s.vport[T.edges[e].b] = t;
-    at += gaps[i];
-  });
+}
+/* Any other map: the same mix of land and numbers, stretched to its size, then swapped around until nothing is wrong with it. */
+function land(s, balanced) {
+  const T = topo(s), n = T.hexes.length, waste = n > 25 ? 2 : 1, red = x => x === 6 || x === 8, any = k => Math.floor(rnd(s) * k);
+  const kinds = [0,0,0,0,3,3,3,3,2,2,2,2,1,1,1,4,4,4].concat([1,4,0,3,2,1,4,0,3,2].slice(0, n - waste - 18)), nums = [2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12].concat([9,5,10,4,6,8,3,11,2,12].slice(0, n - waste - 18));
+  const flaws = hex => { let bad = 0; const p = [0,0,0,0,0], c = [0,0,0,0,0];
+    hex.forEach((H, i) => { let same = 0; T.hexes[i].nb.forEach(j => { const J = hex[j]; if (J.t === H.t) same++; if (j < i) return; if (red(H.n) && red(J.n)) bad += 100; else if (balanced && H.n && H.n === J.n) bad += 3; }); if (balanced && same > 1) bad += same - 1; if (H.t >= 0) { p[H.t] += PIPS[H.n]; c[H.t]++; } });
+    if (balanced) { for (let r = 0; r < 5; r++) { const avg = p[r] / c[r]; bad += Math.max(0, 2.3 - avg, avg - 4) * 5; } T.verts.forEach(v => { bad += Math.max(0, sum(v.h.map(h => PIPS[hex[h].n])) - 12); }); }
+    return bad; };
+  let best = null, least = 1e9;
+  for (let round = 0; round < 6 || least >= 100; round++) {
+    const N = shuffle(s, nums.slice()); let k = 0; const hex = shuffle(s, kinds.concat(new Array(waste).fill(-1))).map(t => ({ t, n: t < 0 ? 0 : N[k++] })); let now = flaws(hex);
+    for (let i = 0; i < 2500 && now; i++) { const a = any(n), b = any(n), A = hex[a], B = hex[b]; if (a === b) continue; // swap two numbers, or two whole hexes
+      if (A.n && B.n && rnd(s) < .5) { hex[a] = { t: A.t, n: B.n }; hex[b] = { t: B.t, n: A.n }; } else { hex[a] = B; hex[b] = A; }
+      const next = flaws(hex); if (next <= now) now = next; else { hex[a] = A; hex[b] = B; } }
+    if (now < least) { least = now; best = hex; } if (!least) break;
+  }
+  return best;
+}
+/* Harbors spread evenly along the shore, never two on one crossing or in one another's way. */
+function harbors(s, count) {
+  const T = topo(s), L = T.coast.length, sea = T.coast.map(e => { const E = T.edges[e], h = T.hexes[E.h[0]]; return { x: E.x + (E.x - h.x) * .716, y: E.y + (E.y - h.y) * .716 }; }), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  for (let tries = 0; ; tries++) { const from = Math.floor(rnd(s) * L), at = [];
+    for (let i = 0; i < count; i++) { const want = from + i * L / count; let k = -1; for (const d of [0, 1, -1, 2, -2]) { const j = ((Math.floor(want) + d) % L + L) % L;
+      if (at.every(o => { const w = Math.abs(o - j); return Math.min(w, L - w) >= 2 && gap(sea[o], sea[j]) > (tries < 100 ? 1.2 : .7); })) { k = j; break; } } if (k < 0) break; at.push(k); }
+    if (at.length === count) return at.map(j => T.coast[j]); }
+}
+function makeBoard(s, balanced) {
+  const T = topo(s), types = [-1,-1,-1,-1,0,1,2,3,4]; let where;
+  if (s.shape === 'classic') { s.hex = classicLand(s, balanced); shuffle(s, types); const gaps = [3,4,3,3,4,3,3,4,3]; let at = Math.floor(rnd(s) * 30); where = types.map((t, i) => { const e = T.coast[at % 30]; at += gaps[i]; return e; }); }
+  else { s.hex = land(s, balanced); if (SHAPES[s.shape].ports === 11) types.push(-1, 2); shuffle(s, types); where = harbors(s, types.length); }
+  s.ports = []; s.vport = new Array(T.verts.length).fill(null);
+  types.forEach((t, i) => { const e = where[i]; s.ports.push({ e, t }); s.vport[T.edges[e].a] = t; s.vport[T.edges[e].b] = t; });
   s.robber = s.hex.findIndex(h => h.t < 0);
 }
 
+/* A 7 takes half the hand of everyone holding at least this many cards. 0: nobody ever discards. Saves from before this setting have none: 8. */
+const LIMITS = [8, 9, 10, 11, 12, 0], limitOf = s => s.limit === 0 ? Infinity : s.limit || 8;
+
 function newGame(o) {
-  const s = { v: 1, seed: o.seed | 0, rng: o.seed | 0, n: o.players.length, target: o.target || 10, diceMode: o.dice || 'random', bag: [] };
-  makeBoard(s, o.map === 'balanced');
-  s.vo = new Array(54).fill(-1); s.vc = new Array(54).fill(0); s.eo = new Array(72).fill(-1);
+  const s = { v: 1, seed: o.seed | 0, rng: o.seed | 0, n: o.players.length, target: o.target || 10, diceMode: o.dice || 'random', bag: [], shape: shapeOf(o.shape), limit: LIMITS.includes(o.limit) ? o.limit : 8 };
+  const T = topo(s); makeBoard(s, o.map === 'balanced');
+  s.vo = new Array(T.verts.length).fill(-1); s.vc = new Array(T.verts.length).fill(0); s.eo = new Array(T.edges.length).fill(-1);
   s.bank = [19,19,19,19,19];
   s.deck = shuffle(s, [].concat(new Array(14).fill(0), new Array(5).fill(1), [2,2,3,3,4,4]));
   s.p = o.players.map(p => ({ name: p.name, bot: p.bot == null ? null : p.bot, res: [0,0,0,0,0], dev: [0,0,0,0,0], fresh: [0,0,0,0,0],
@@ -106,14 +148,14 @@ function newGame(o) {
 /* ---------- queries ---------- */
 function openSpot(s, v) {
   if (s.vo[v] >= 0) return false;
-  const n = T.verts[v].n;
+  const n = topo(s).verts[v].n;
   for (let i = 0; i < n.length; i++) if (s.vo[n[i]] >= 0) return false;
   return true;
 }
-function touches(s, p, v) { const e = T.verts[v].e; for (let i = 0; i < e.length; i++) if (s.eo[e[i]] === p) return true; return false; }
+function touches(s, p, v) { const e = topo(s).verts[v].e; for (let i = 0; i < e.length; i++) if (s.eo[e[i]] === p) return true; return false; }
 function canRoad(s, p, e) {
   if (s.eo[e] >= 0) return false;
-  const E = T.edges[e];
+  const E = topo(s).edges[e];
   for (const v of [E.a, E.b]) {
     if (s.vo[v] === p) return true;
     if (s.vo[v] < 0 && touches(s, p, v)) return true;
@@ -122,20 +164,20 @@ function canRoad(s, p, e) {
 }
 function settleSpots(s, p) {
   const out = [];
-  for (let v = 0; v < 54; v++) if (openSpot(s, v) && (s.phase === 'setupV' || touches(s, p, v))) out.push(v);
+  for (let v = 0; v < s.vo.length; v++) if (openSpot(s, v) && (s.phase === 'setupV' || touches(s, p, v))) out.push(v);
   return out;
 }
 function roadSpots(s, p) {
   const out = [];
-  if (s.phase === 'setupE') return T.verts[s.lastV].e.filter(e => s.eo[e] < 0);
-  for (let e = 0; e < 72; e++) if (canRoad(s, p, e)) out.push(e);
+  if (s.phase === 'setupE') return topo(s).verts[s.lastV].e.filter(e => s.eo[e] < 0);
+  for (let e = 0; e < s.eo.length; e++) if (canRoad(s, p, e)) out.push(e);
   return out;
 }
-function citySpots(s, p) { const o = []; for (let v = 0; v < 54; v++) if (s.vo[v] === p && s.vc[v] === 1) o.push(v); return o; }
+function citySpots(s, p) { const o = []; for (let v = 0; v < s.vo.length; v++) if (s.vo[v] === p && s.vc[v] === 1) o.push(v); return o; }
 function has(res, cost) { for (let i = 0; i < 5; i++) if (res[i] < cost[i]) return false; return true; }
 function rates(s, p) {
   const r = [4,4,4,4,4];
-  for (let v = 0; v < 54; v++) if (s.vo[v] === p && s.vport[v] != null) {
+  for (let v = 0; v < s.vo.length; v++) if (s.vo[v] === p && s.vport[v] != null) {
     const t = s.vport[v];
     if (t < 0) { for (let i = 0; i < 5; i++) if (r[i] > 3) r[i] = 3; } else r[t] = 2;
   }
@@ -143,14 +185,14 @@ function rates(s, p) {
 }
 function vp(s, p, open) {
   let t = 0;
-  for (let v = 0; v < 54; v++) if (s.vo[v] === p) t += s.vc[v];
+  for (let v = 0; v < s.vo.length; v++) if (s.vo[v] === p) t += s.vc[v];
   if (s.lr === p) t += 2;
   if (s.la === p) t += 2;
   return open ? t : t + s.p[p].dev[1] + s.p[p].fresh[1];
 }
 function roadLen(s, p) {
-  const mine = [];
-  for (let e = 0; e < 72; e++) if (s.eo[e] === p) mine.push(e);
+  const T = topo(s), mine = [];
+  for (let e = 0; e < s.eo.length; e++) if (s.eo[e] === p) mine.push(e);
   if (!mine.length) return 0;
   const used = new Set(); let best = 0;
   const go = (v, len) => {
@@ -168,7 +210,7 @@ function roadLen(s, p) {
 }
 function robTargets(s, h, me) {
   const o = [];
-  T.hexes[h].v.forEach(v => { const q = s.vo[v]; if (q >= 0 && q !== me && sum(s.p[q].res) > 0 && !o.includes(q)) o.push(q); });
+  topo(s).hexes[h].v.forEach(v => { const q = s.vo[v]; if (q >= 0 && q !== me && sum(s.p[q].res) > 0 && !o.includes(q)) o.push(q); });
   return o;
 }
 
@@ -194,8 +236,8 @@ function rollDice(s) {
   return [1 + Math.floor(rnd(s) * 6), 1 + Math.floor(rnd(s) * 6)];
 }
 function produce(s, n, ev) {
-  const want = s.p.map(() => [0,0,0,0,0]);
-  for (let h = 0; h < 19; h++) {
+  const T = topo(s), want = s.p.map(() => [0,0,0,0,0]);
+  for (let h = 0; h < s.hex.length; h++) {
     if (s.hex[h].n !== n) continue;
     T.hexes[h].v.forEach(v => { const o = s.vo[v]; if (o < 0) return;
       if (s.robber === h) s.p[o].blocked += s.vc[v]; else want[o][s.hex[h].t] += s.vc[v]; });
@@ -208,15 +250,15 @@ function produce(s, n, ev) {
     if (sum(got)) { got.forEach((k, r) => { s.p[p].got[r] += k; }); s.p[p].act += sum(got); ev.push({ e: 'gain', p, res: got }); } });
 }
 function expected(s, p) {
-  let t = 0;
-  for (let h = 0; h < 19; h++) { const H = s.hex[h]; if (H.t >= 0) T.hexes[h].v.forEach(v => { if (s.vo[v] === p) t += PIPS[H.n] * s.vc[v]; }); }
+  const T = topo(s); let t = 0;
+  for (let h = 0; h < s.hex.length; h++) { const H = s.hex[h]; if (H.t >= 0) T.hexes[h].v.forEach(v => { if (s.vo[v] === p) t += PIPS[H.n] * s.vc[v]; }); }
   return t / 36;
 }
 function afterRobber(s) { s.phase = s.rolled ? 'main' : 'roll'; }
 function checkFree(s) { if (s.free > 0 && (!s.p[s.cur].rl || !roadSpots(s, s.cur).length)) s.free = 0; }
 
 function act(s, a) {
-  const ev = [], bad = err => ({ ok: false, err, ev }), P = s.p[s.cur], me = s.cur;
+  const T = topo(s), ev = [], bad = err => ({ ok: false, err, ev }), P = s.p[s.cur], me = s.cur;
   if (s.phase === 'over') return bad('The game is over.');
   switch (a.t) {
     case 'settle':
@@ -260,7 +302,7 @@ function act(s, a) {
       s.p.forEach((q, i) => { q.exp += expected(s, i); });
       ev.push({ e: 'roll', p: me, d: s.dice.slice(), n });
       if (n === 7) {
-        s.p.forEach((q, i) => { const k = sum(q.res); s.need[i] = k > 7 ? Math.floor(k / 2) : 0; });
+        s.p.forEach((q, i) => { const k = sum(q.res); s.need[i] = k >= limitOf(s) ? Math.floor(k / 2) : 0; });
         s.phase = s.need.some(x => x) ? 'discard' : 'robber';
       } else { produce(s, n, ev); s.phase = 'main'; }
       break;
@@ -335,5 +377,5 @@ function act(s, a) {
 }
 const clone = s => JSON.parse(JSON.stringify(s));
 
-root.HX = { RES, COST, DEV, PIPS, T, rnd, shuffle, sum, newGame, act, clone, openSpot, touches, canRoad, settleSpots, roadSpots, citySpots, has, rates, vp, roadLen, robTargets, expected };
+root.HX = { RES, COST, DEV, PIPS, T: topo({}), SHAPES, shapeOf, topo, LIMITS, limitOf, rnd, shuffle, sum, newGame, act, clone, openSpot, touches, canRoad, settleSpots, roadSpots, citySpots, has, rates, vp, roadLen, robTargets, expected };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

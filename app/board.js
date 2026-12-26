@@ -1,7 +1,7 @@
 /* Hexstead board drawing: an island on a survey chart. Returns SVG strings. */
 (function (root) {
 'use strict';
-const X = root.HX, T = X.T, U = 100;
+const X = root.HX, U = 100;
 const LAND = ['#4E8C68', '#C9765A', '#A9CB7C', '#E8C35C', '#8F9BAB'], WASTE = '#DCCFAE';
 const DARK = ['#2F6A4B', '#A4553B', '#7FA653', '#C2952B', '#66738A'];
 const SEAT = ['#2B5FD9', '#C9304F', '#7A3FB8', '#28343C'], PCOL = SEAT.slice();
@@ -41,13 +41,13 @@ function house(c) { return `<path d="M-15 14v-17l15-15 15 15v17z" fill="${c}" st
 function city(c) { return `<path d="M-23 17v-24l11-11 11 11v-19l5-5h13l5 5v43z" fill="${c}" stroke="#fff" stroke-width="4.500" stroke-linejoin="round" paint-order="stroke"/><path d="M-23-7l11-11 11 11z" fill="#fff" opacity=".28"/><g fill="#fff" opacity=".85"><rect x="6" y="-20" width="5" height="8" rx="1"/><rect x="14" y="-20" width="5" height="8" rx="1"/><rect x="6" y="-6" width="5" height="8" rx="1"/><rect x="14" y="-6" width="5" height="8" rx="1"/><rect x="-16" y="4" width="8" height="13" rx="1.500"/></g>`; }
 const bandit = `<g class="bandit"><ellipse cy="33" rx="24" ry="6" fill="#0d1b21" opacity=".25"/><path d="M0-38C15-38 18-20 17-9l8 41H-25l8-41C-18-20-15-38 0-38z" fill="#1F2A31" stroke="#fff" stroke-width="4" paint-order="stroke"/><path d="M-11-17q11-8 22 0-2 9-11 9t-11-9z" fill="#F3D9B8"/><path d="M-12-18h24v5h-24z" fill="#C22F3C"/><circle cx="-5" cy="-15.500" r="1.700" fill="#fff"/><circle cx="5" cy="-15.500" r="1.700" fill="#fff"/></g>`;
 
-function roadLine(e, c, cls, extra) { const a = T.verts[T.edges[e].a], b = T.verts[T.edges[e].b], k = 0.2, x1 = a.x + (b.x - a.x) * k, y1 = a.y + (b.y - a.y) * k, x2 = b.x + (a.x - b.x) * k, y2 = b.y + (a.y - b.y) * k;
+function roadLine(T, e, c, cls, extra) { const a = T.verts[T.edges[e].a], b = T.verts[T.edges[e].b], k = 0.2, x1 = a.x + (b.x - a.x) * k, y1 = a.y + (b.y - a.y) * k, x2 = b.x + (a.x - b.x) * k, y2 = b.y + (a.y - b.y) * k;
   const L = `x1="${x1 * U}" y1="${y1 * U}" x2="${x2 * U}" y2="${y2 * U}"`; return `<g class="${cls || ''}" ${extra || ''}><line ${L} stroke="#fff" stroke-width="19" stroke-linecap="round"/><line ${L} stroke="${c}" stroke-width="11.500" stroke-linecap="round"/></g>`; }
 const at = (o, inner, cls, extra) => `<g transform="translate(${pt(o.x, o.y).replace(',', ' ')})" ${extra || ''}><g class="${cls || ''}">${inner}</g></g>`;
 
 let landCache = { key: null, svg: '' };
 function land(s) {
-  const key = JSON.stringify([s.hex, s.ports]); if (landCache.key === key) return landCache.svg;
+  const T = X.topo(s), key = JSON.stringify([s.shape, s.hex, s.ports]); if (landCache.key === key) return landCache.svg;
   const all = T.hexes.map(h => `<polygon points="${hexPts(h, 1)}"/>`).join('');
   let o = `<g stroke-linejoin="round" class="depth"><g fill="#CFE2E6" stroke="#CFE2E6" stroke-width="250">${all}</g><g fill="#C1D9DF" stroke="#C1D9DF" stroke-width="160">${all}</g><g fill="#B1CFD7" stroke="#B1CFD7" stroke-width="84">${all}</g><g fill="#F1E3BD" stroke="#F1E3BD" stroke-width="26">${all}</g></g>`;
   s.ports.forEach(p => { const E = T.edges[p.e], h = T.hexes[E.h[0]], dx = E.x - h.x, dy = E.y - h.y, L = Math.hypot(dx, dy), x = E.x + dx / L * 0.62, y = E.y + dy / L * 0.62;
@@ -57,22 +57,26 @@ function land(s) {
   landCache = { key, svg: o }; return o;
 }
 
+const frame = (T, mx, my) => { const w = Math.max(...T.verts.map(v => v.x)) + mx, h = Math.max(...T.verts.map(v => v.y)) + my; return [-w, -h, 2 * w, 2 * h].map(x => Math.round(x * U)).join(' '); };
+/* the outline of a map, for choosing one */
+const mini = shape => { const T = X.topo({ shape }); return `<svg class="mini" viewBox="${frame(T, .15, .15)}" aria-hidden="true">${T.hexes.map((h, i) => `<polygon points="${hexPts(h, .93)}" fill="${LAND[i * 7 % 5]}"/>`).join('')}</svg>`; };
+
 /* opts: spots {v:[],e:[],h:[]}, marks [{v|e|h|path|to, kind:'best'|'you'|'pin'}], rolled, fresh {v,e}, uid */
 function draw(s, opts) {
-  opts = opts || {}; const col = opts.colors || PCOL, f = opts.fresh || {}; let o = land(s);
+  opts = opts || {}; const T = X.topo(s), col = opts.colors || PCOL, f = opts.fresh || {}; let o = land(s);
   T.hexes.forEach((h, i) => { const H = s.hex[i]; if (H.n) o += at(h, marker(H.n), 'mk' + (opts.rolled === H.n && s.robber !== i ? ' hit' : '') + (s.robber === i ? ' dim' : '')); });
   const marks = opts.marks || [];
   marks.forEach(m => { if (m.h != null) o += `<polygon points="${hexPts(T.hexes[m.h], 0.9)}" class="mh ${m.kind}"/>`; });
-  for (let e = 0; e < 72; e++) if (s.eo[e] >= 0) o += roadLine(e, col[s.eo[e]], f.e === e ? 'pop' : '');
+  for (let e = 0; e < s.eo.length; e++) if (s.eo[e] >= 0) o += roadLine(T, e, col[s.eo[e]], f.e === e ? 'pop' : '');
   marks.forEach(m => { const es = (m.path || []).concat(m.e != null ? [m.e] : []); new Set(es).forEach(e => { const a = T.verts[T.edges[e].a], b = T.verts[T.edges[e].b]; o += `<line x1="${a.x * U}" y1="${a.y * U}" x2="${b.x * U}" y2="${b.y * U}" class="me ${m.kind}"/>`; }); });
-  for (let v = 0; v < 54; v++) if (s.vo[v] >= 0) o += at(T.verts[v], s.vc[v] === 2 ? city(col[s.vo[v]]) : house(col[s.vo[v]]), f.v === v ? 'pop' : '');
+  for (let v = 0; v < s.vo.length; v++) if (s.vo[v] >= 0) o += at(T.verts[v], s.vc[v] === 2 ? city(col[s.vo[v]]) : house(col[s.vo[v]]), f.v === v ? 'pop' : '');
   if (s.robber >= 0) { const h = T.hexes[s.robber]; o += `<g class="banditAt" style="transform:translate(${h.x * U + (s.hex[s.robber].n ? 44 : 0)}px,${h.y * U - 4}px)">${bandit}</g>`; }
   marks.forEach(m => { const v = m.v != null ? m.v : m.to; if (v != null && v >= 0) o += at(T.verts[v], m.kind === 'best' ? '<circle r="33" class="ring best"/><path class="star" d="M0-13l3.800 8.200 9 1-6.700 6 1.900 8.800L0 6.600-8 11l1.900-8.800-6.700-6 9-1z" transform="translate(27 -27)"/>' : m.kind === 'pin' ? '<path class="pin" d="M0 0c-4-14-17-20-17-34a17 17 0 0 1 34 0C17-20 4-14 0 0z"/><circle cy="-34" r="6.500" fill="#fff"/>' : '<circle r="33" class="ring you"/>'); });
   const sp = opts.spots || {};
   (sp.h || []).forEach(h => { o += `<polygon points="${hexPts(T.hexes[h], 0.93)}" class="sh" data-h="${h}"/>`; });
   (sp.e || []).forEach(e => { const a = T.verts[T.edges[e].a], b = T.verts[T.edges[e].b], k = .22, L = `x1="${(a.x + (b.x - a.x) * k) * U}" y1="${(a.y + (b.y - a.y) * k) * U}" x2="${(b.x + (a.x - b.x) * k) * U}" y2="${(b.y + (a.y - b.y) * k) * U}"`; o += `<g class="se" data-e="${e}"><line ${L} class="hitl"/><line ${L} class="vis"/></g>`; });
   (sp.v || []).forEach(v => { o += `<g class="sv" data-v="${v}" transform="translate(${pt(T.verts[v].x, T.verts[v].y).replace(',', ' ')})"><circle r="27" class="hitc"/><circle r="15" class="vis"/></g>`; });
-  return `<svg class="board" viewBox="-560 -510 1120 1020" role="img" aria-label="Island map">${o}</svg>`;
+  return `<svg class="board" viewBox="${frame(T, 1.27, 1.1)}" role="img" aria-label="Island map">${o}</svg>`;
 }
-root.Board = { tint, draw, icon, ICON, PCOL, LAND, DARK };
+root.Board = { tint, draw, mini, icon, ICON, PCOL, LAND, DARK };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

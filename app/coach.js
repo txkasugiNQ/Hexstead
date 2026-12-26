@@ -1,7 +1,7 @@
 /* Hexstead coach: rates a decision before it is applied and explains it in words. Fully local. */
 (function (root) {
 'use strict';
-const X = root.HX, A = root.AI, T = X.T, PIPS = X.PIPS, RES = X.RES, COST = X.COST, sum = X.sum;
+const X = root.HX, A = root.AI, topo = X.topo, PIPS = X.PIPS, RES = X.RES, COST = X.COST, sum = X.sum;
 const CATS = { opening: 'Opening', expansion: 'Expansion', cities: 'Cities', bandit: 'Bandit', cards: 'Cards & tempo', trading: 'Trading' };
 const LABELS = [[95, 'Excellent', 'a'], [84, 'Great', 'a'], [68, 'Good', 'b'], [48, 'Okay', 'c'], [28, 'Weak', 'd'], [0, 'Mistake', 'e']];
 const label = q => LABELS.find(l => q >= l[0]);
@@ -12,10 +12,10 @@ const turns = t => t < 0.05 ? 'affordable now' : t >= 25 ? 'a very long time awa
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
 function spotName(s, v) {
-  const h = T.verts[v].h.map(i => s.hex[i]).filter(h => h.t >= 0).sort((a, b) => PIPS[b.n] - PIPS[a.n]).map(h => RES[h.t] + ' ' + h.n);
+  const h = topo(s).verts[v].h.map(i => s.hex[i]).filter(h => h.t >= 0).sort((a, b) => PIPS[b.n] - PIPS[a.n]).map(h => RES[h.t] + ' ' + h.n);
   return h.length ? h.join(' / ') : 'the wasteland corner';
 }
-const pipsAt = (s, v) => T.verts[v].h.reduce((a, h) => a + PIPS[s.hex[h].n], 0);
+const pipsAt = (s, v) => topo(s).verts[v].h.reduce((a, h) => a + PIPS[s.hex[h].n], 0);
 const portName = t => t < 0 ? '3:1 harbor' : '2:1 ' + RES[t] + ' harbor';
 function cards(c) { return list(c.map((n, r) => n ? n + ' ' + RES[r] : '').filter(Boolean)); }
 
@@ -39,7 +39,7 @@ const LESSONS = {
   road: 'Every road should have an address. Before you place one, name the crossing it leads to.',
   bandit: 'Put the bandit where it costs the leader the most dots, and never on your own land if you can help it.',
   tempo: 'Points and income early beat a perfect hand later. If you can build something that matters, build it.',
-  hand: 'Eight or more cards is a gamble: a 7 comes up on one roll in six, and three opponents roll before you play again.',
+  hand: 'A big hand is a gamble: a 7 comes up on one roll in six, and everyone else rolls before you play again.',
   trade: 'A trade is good when it moves you closer than it moves them. The nearer they are to winning, the less you should help.',
   lock: 'A spot you can only get by winning a race comes first. Lock it with a road, then collect the safe spots later.',
   race: 'If a rival can reach a spot as fast as you, treat it as a race: go now, or pick a quieter target.'
@@ -74,7 +74,7 @@ function placeCompare(s, p, c, b, second) {
     lines.push(miss.length ? `Your opening now covers ${5 - miss.length} of 5 resources. Still missing: ${list(miss)}.` : 'Your opening now covers all five resources.'); }
   return { lines, lesson: LESSONS[lesson] };
 }
-function dupes(s, p, v) { const n = A.numbersOf(s, p), seen = {}, o = []; T.verts[v].h.forEach(h => { const k = s.hex[h].n; if (k && (n[k] || seen[k]) && !o.includes(k)) o.push(k); seen[k] = 1; }); return o; }
+function dupes(s, p, v) { const n = A.numbersOf(s, p), seen = {}, o = []; topo(s).verts[v].h.forEach(h => { const k = s.hex[h].n; if (k && (n[k] || seen[k]) && !o.includes(k)) o.push(k); seen[k] = 1; }); return o; }
 const altPlaces = (s, r) => r.slice(0, 3).map(x => ({ v: x.v, name: spotName(s, x.v), note: `${x.raw} dots`, score: x.score }));
 
 function rateOpening(s, p, v) {
@@ -179,7 +179,7 @@ function rateDev(s, p) {
     else { q = 94; lines.push(`Good use of spare cards: it barely slows down ${goalName(s, top)}.`); } }
   else lines.push('With no strong building spot in reach, a card is a sensible buy.');
   if (c.armyNeed >= 1 && c.armyNeed <= 2) { q = Math.min(100, q + 6); lines.push(`You are ${plural(c.armyNeed, 'patrol')} from the Top Patrol award, and more than half the deck is patrols.`); }
-  if (n > 7) { q = Math.min(100, q + 6); lines.push('It also gets you out of danger from a 7.'); }
+  if (n >= X.limitOf(s)) { q = Math.min(100, q + 6); lines.push('It also gets you out of danger from a 7.'); }
   return make('cards', 'Charter card', q, { lines, lesson: LESSONS.tempo, best });
 }
 function rateBandit(s, p, h, who) {
@@ -224,12 +224,12 @@ function rateBank(s, p, a) {
 function rateEnd(s, p) { // only speaks up when something was missed
   const gs = A.goals(s, p), P = s.p[p], n = sum(P.res), can = g => X.has(P.res, g.cost) || A.bankPlan(s, p, g.cost);
   const m = gs.find(g => (g.kind === 'city' || (g.kind === 'settle' && g.d === 0)) && can(g)); const direct = m && X.has(P.res, m.cost);
-  if (m) { const lines = [`You could have built ${goalName(s, m)} this turn${direct ? '' : ' with a bank trade'}: a point and +${m.place.raw} dots.`]; if (n > 7) lines.push(`You are also holding ${n} cards, so a 7 would cost you ${Math.floor(n / 2)}.`);
+  if (m) { const lines = [`You could have built ${goalName(s, m)} this turn${direct ? '' : ' with a bank trade'}: a point and +${m.place.raw} dots.`]; if (n >= X.limitOf(s)) lines.push(`You are also holding ${n} cards, so a 7 would cost you ${Math.floor(n / 2)}.`);
     return make(m.kind === 'city' ? 'cities' : 'expansion', 'Missed build', direct ? 14 : 34, { lines, lesson: LESSONS.tempo, best: goalMark(m, gs.rc) }); }
   const top = gs[0];
   if (top && top.race && X.has(P.res, COST.road)) return make('expansion', 'Missed road', 30, { lines: [`A road would have locked ${foesOf(s, top.race)} out of ${spotName(s, top.v)} (${top.place.raw} dots).`, 'By your next turn that chance may be gone.'], lesson: LESSONS.lock, best: lockMark(top) });
   if (top && top.kind === 'settle' && top.d > 0 && P.rl && X.has(P.res, COST.road)) return make('expansion', 'Missed road', 42, { lines: [`You had wood and brick to move toward ${planLine(s, top)}.`, top.riskP > 0.35 ? 'A rival can reach it too, so waiting is risky.' : 'Building now would not have cost you anything you need sooner.'], lesson: LESSONS.road, best: goalMark(top, gs.rc) });
-  if (n > 7) { const d = gs.find(g => g.kind === 'dev' && can(g)); return make('cards', 'Big hand', d ? 34 : 55, { lines: [`You ended with ${n} cards. If anyone rolls a 7 you lose ${Math.floor(n / 2)}.`, d ? 'Buying a charter card would have trimmed the hand.' : 'A trade could have trimmed the hand.'], lesson: LESSONS.hand }); }
+  if (n >= X.limitOf(s)) { const d = gs.find(g => g.kind === 'dev' && can(g)); return make('cards', 'Big hand', d ? 34 : 55, { lines: [`You ended with ${n} cards. If anyone rolls a 7 you lose ${Math.floor(n / 2)}.`, d ? 'Buying a charter card would have trimmed the hand.' : 'A trade could have trimmed the hand.'], lesson: LESSONS.hand }); }
   return null;
 }
 

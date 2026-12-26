@@ -7,7 +7,6 @@ const P = root.Progress, { Link, decode } = root.Net, { Room } = root.Rooms, LV 
 let U = null, S = null, inv = { text: '', err: '' }, ask = false;
 const init = o => { U = o; };
 const draw = () => U.render(), esc = t => U.esc(t);
-const named = () => { if (P.D.name && P.D.name !== 'You') return true; U.toast('Enter your name first, so your friends know who you are.', 'warn'); const e = $('#nm'); if (e) e.focus(); return false; };
 const ERR = { none: 'There is no code in this text.', broken: 'This code is not complete. Copy the whole message, up to the dot at the end.', version: 'This code is from another version of Hexstead. Everyone needs the same version.', kind_i: 'This is an answer code. Here you need the invite from your friend.', kind_a: 'This is an invite. Here you need the answer your friend sent back.', other: 'This answer belongs to another invite. Send the code above and use the answer to it.' };
 
 async function copy(text, msg) { let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = 0; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch (e2) {} t.remove(); } if (ok) U.toast(msg); return ok; }
@@ -16,7 +15,7 @@ async function copy(text, msg) { let ok = false; try { await navigator.clipboard
 const cfg = () => P.D.friends.setup, linkAt = i => S && S.links && S.links.find(l => l.cfg === i), live = l => !!l && l.L.state === 'open' && !!l.who;
 function host() { if (!S || S.role !== 'host') { leave(); S = { role: 'host', links: [], room: null }; } }
 function cut(l) { l.L.close(); S.links = S.links.filter(x => x !== l); }
-async function invite(i, stun) { if (!named()) return; host(); const old = linkAt(i); if (old) cut(old); const s = S, l = { cfg: i, seat: S.room ? i + 1 : -1, who: null, text: '', err: '' }; S.links.push(l);
+async function invite(i, stun) { host(); const old = linkAt(i); if (old) cut(old); const s = S, l = { cfg: i, seat: S.room ? i + 1 : -1, who: null, text: '', err: '' }; S.links.push(l);
   l.L = new Link({ stun: stun || P.D.settings.helper === 'always', state: (L, st) => { if (S === s && S.links.includes(l)) moved(l, st); }, message: (L, m) => { if (S === s && S.links.includes(l)) heard(l, m); } }); draw();
   try { await l.L.invite({ n: P.D.name }); } catch (e) { console.error('invite', e); l.L.fail('failed'); return; } if (l.L.state === 'code' && await copy(l.L.code, '<b>Invite copied</b>Send it to your friend.')) l.copied = true; draw(); }
 async function answered(l, text) { l.text = text; l.err = ''; if (!text.trim()) return draw(); const d = await decode(text); if (!S || !S.links.includes(l) || l.text !== text || l.L.state !== 'code') return;
@@ -35,7 +34,7 @@ function heard(l, m) {
   else if (m.t === 'got' && l.who) { const a = P.D.pending[l.who.id]; if (a) { P.D.pending[l.who.id] = a.filter(r => r.gid !== m.gid); if (!P.D.pending[l.who.id].length) delete P.D.pending[l.who.id]; P.save(); } }
 }
 function table() { const c = cfg(), me = P.me(); return [{ name: me.name, r: me.r, kind: 'host' }].concat(c.seats.map((v, i) => { if (v === 'x') return null; if (v !== 'f') return { name: LV[v].name + ' bot', kind: 'bot' }; const l = linkAt(i); return live(l) ? { name: l.who.name, r: l.who.r, id: l.who.id, kind: 'friend' } : { name: 'Free seat', kind: 'open' }; })).filter(Boolean); }
-function lobby() { if (S && S.role === 'host' && !S.room) S.links.forEach(l => { if (live(l)) l.L.send({ t: 'lobby', host: P.D.name, seats: table(), map: cfg().map, target: cfg().target }); }); }
+function lobby() { if (S && S.role === 'host' && !S.room) S.links.forEach(l => { if (live(l)) l.L.send({ t: 'lobby', host: P.D.name, seats: table(), map: cfg().map, target: cfg().target, shape: cfg().shape, limit: cfg().limit }); }); }
 const canStart = () => !!S && S.role === 'host' && !S.room && cfg().seats.some(v => v === 'f') && cfg().seats.every((v, i) => v !== 'f' || live(linkAt(i)));
 function run(room) { S.room = room; room.delay = U.delay; room.send = (k, m) => { if (k === 0) { const t = JSON.stringify(m); setTimeout(() => U.state(JSON.parse(t)), 0); } else { const l = S && S.links.find(x => x.seat === k); if (l) l.L.send(m); } };
   room.onChange = r => { if (r.s.phase !== 'over') { P.D.hosted = r.save(); P.save(); return; }
@@ -45,17 +44,17 @@ function run(room) { S.room = room; room.delay = U.delay; room.send = (k, m) => 
 function start() { if (!canStart()) return; const c = cfg(), order = [0, 1, 2].filter(i => c.seats[i] !== 'x'); S.links.forEach(l => { l.cfg = order.indexOf(l.cfg); }); c.seats = order.map(i => c.seats[i]).concat(['x', 'x', 'x']).slice(0, 3); // no gaps: seat i is player i + 1
   const me = P.me(), bots = U.botNames(), seats = [{ id: me.id, name: me.name, r: me.r, n: me.n, on: true }]; S.links = S.links.filter(l => { if (live(l) && c.seats[l.cfg] === 'f') return true; l.L.close(); return false; });
   c.seats.forEach((v, i) => { if (v === 'x') return; if (v === 'f') { const l = linkAt(i); l.seat = seats.length; seats.push({ ...l.who, on: true }); } else seats.push({ name: bots.pop(), bot: v }); });
-  run(Room.create({ gid: me.id.slice(0, 8) + '-' + Date.now().toString(36), seed: (Math.random() * 2 ** 31) | 0, map: c.map, target: c.target, dice: c.dice, seats })); }
+  run(Room.create({ gid: me.id.slice(0, 8) + '-' + Date.now().toString(36), seed: (Math.random() * 2 ** 31) | 0, map: c.map, shape: c.shape, limit: c.limit, target: c.target, dice: c.dice, seats })); }
 /* An unfinished game: opens paused, everyone comes back with a new invite. */
 function resume() { const h = P.D.hosted; if (!h) return; host(); S.links.slice().forEach(cut); const seats = h.seats.map((q, i) => ({ ...q, on: i === 0 })); cfg().seats = [1, 2, 3].map(i => !seats[i] ? 'x' : seats[i].id ? 'f' : h.s.p[i].bot); run(new Room({ gid: h.gid, s: h.s, seats, send: () => {} })); }
 
 /* ---------- joining ---------- */
-async function join(text) { inv.text = text; inv.err = ''; if (!text.trim()) return draw(); const d = await decode(text); if (inv.text !== text) return; if (d.err) { inv.err = ERR[d.err]; return draw(); } if (d.kind !== 'i') { inv.err = ERR.kind_i; return draw(); } if (!named()) return;
+async function join(text) { inv.text = text; inv.err = ''; if (!text.trim()) return draw(); const d = await decode(text); if (inv.text !== text) return; if (d.err) { inv.err = ERR[d.err]; return draw(); } if (d.kind !== 'i') { inv.err = ERR.kind_i; return draw(); }
   if (S && S.role === 'guest') S.L.close(); else leave(); const s = S = { role: 'guest', from: String(d.data.n || 'your friend').slice(0, 14), lobby: null };
   s.L = new Link({ stun: d.data.stun === 1 && P.D.settings.helper !== 'never', message: (L, m) => { if (S === s) told(m); }, state: (L, st) => { if (S !== s) return;
     if (st === 'open') { const me = P.me(); L.send({ t: 'hello', id: me.id, name: me.name, r: me.r, n: me.n }); U.snd('good'); } if (st === 'lost') { s.lobby = null; U.lost(); U.toast('<b>Connection lost</b>Ask for a new invite to go on.', 'warn'); } draw(); } });
   inv.text = ''; draw(); try { await s.L.answer(d.data, { n: P.D.name }); if (S === s && s.L.state === 'code') await copy(s.L.code, '<b>Answer copied</b>Send it back to ' + esc(s.from) + '.'); } catch (e) { console.error('join', e); if (S === s) { S = null; inv.err = ERR.broken; } } draw(); }
-function told(m) { if (m.t === 'lobby' && Array.isArray(m.seats)) { S.lobby = { host: String(m.host), target: num(m.target, 1, 99, 10), map: m.map === 'random' ? 'random' : 'balanced', seats: m.seats.slice(0, 4).map(q => ({ name: String(q && q.name), r: num(q && q.r, 0, 9999, null), kind: String(q && q.kind), id: q && q.id })) }; draw(); }
+function told(m) { if (m.t === 'lobby' && Array.isArray(m.seats)) { S.lobby = { host: String(m.host), target: num(m.target, 1, 99, 10), map: m.map === 'random' ? 'random' : 'balanced', shape: root.HX.shapeOf(m.shape), limit: root.HX.LIMITS.includes(m.limit) ? m.limit : 8, seats: m.seats.slice(0, 4).map(q => ({ name: String(q && q.name), r: num(q && q.r, 0, 9999, null), kind: String(q && q.kind), id: q && q.id })) }; draw(); }
   else if (m.t === 'state' && m.view) { if (!m.late) S.lobby = null; U.state(m); } else if (m.t === 'no') { U.toast(esc(String(m.why).slice(0, 200)), 'warn'); S.L.close(); S = null; draw(); } }
 
 /* ---------- used by the game ---------- */
@@ -85,13 +84,13 @@ function record() { const f = P.D.friends, l = Object.values(f.met).sort((a, b) 
   ${gs.length ? `<section><h2>Last games</h2><table>${gs.map(g => `<tr><td>${g.date}</td><td>${g.won ? 'Won' : ['', '1st', '2nd', '3rd', '4th'][g.place]} with ${g.vp}</td><td>${g.net.map(esc).join(', ')}</td><td>${g.dr >= 0 ? '+' : '−'}${Math.abs(g.dr)}</td></tr>`).join('')}</table></section>` : ''}`; }
 function page() {
   const c = cfg(), h = P.D.hosted, g = S && S.role === 'guest' ? S : null, seg = U.seg; let main;
-  if (g && g.L.state === 'open') main = `<h1>At the table of ${esc(g.lobby ? g.lobby.host : g.from)}</h1>${g.lobby ? seatList(g.lobby.seats) + `<p class="tip">First to ${g.lobby.target} points on a ${g.lobby.map === 'random' ? 'wild' : 'balanced'} island.</p>` : ''}<p>${esc(g.from)} starts the game. You can look around until then.</p><div class="row"><button class="btn" data-a="f:leave">Leave the table</button></div>`;
+  if (g && g.L.state === 'open') main = `<h1>At the table of ${esc(g.lobby ? g.lobby.host : g.from)}</h1>${g.lobby ? seatList(g.lobby.seats) + `<div class="lmap">${root.Board.mini(g.lobby.shape)}<p><b>${root.HX.SHAPES[g.lobby.shape].name}</b>, ${g.lobby.map === 'random' ? 'wild' : 'balanced'}. First to ${g.lobby.target} points. ${U.limitText(g.lobby.limit)}</p></div>` : ''}<p>${esc(g.from)} starts the game. You can look around until then.</p><div class="row"><button class="btn" data-a="f:leave">Leave the table</button></div>`;
   else { const started = S && S.role === 'host', free = c.seats.some((v, i) => v === 'f' && !live(linkAt(i)));
-    main = `<h1>Play with friends</h1><p class="lead">2 to 4 players, each with Hexstead on their own computer. No account and no game server. One of you hosts, and the host’s computer must stay on during the game.</p><div class="optrow"><label for="nm">Your name</label><input id="nm" maxlength="14" value="${P.D.name === 'You' ? '' : esc(P.D.name)}" placeholder="Name"></div>
+    main = `<h1>Play with friends</h1><p class="lead">2 to 4 players, each with Hexstead on their own computer. No account and no game server. One of you hosts, and the host’s computer must stay on during the game.</p><p class="me">You play as <b>${esc(P.D.name)}</b>. <span class="mut">Results and rating are saved under this name.</span></p>
     ${h && !(S && S.room) ? `<div class="resume"><div><b>Unfinished game</b><span>With ${h.seats.slice(1).map(q => esc(q.name)).join(', ')}, round ${Math.max(1, Math.ceil(h.s.turn / h.s.n))}</span></div>${ask ? '<button class="btn danger" data-a="f:drop:1">Delete it for everyone</button><button class="btn" data-a="f:drop:0">Keep it</button>' : '<button class="btn pri" data-a="f:resume">Continue</button><button class="btn ghost" data-a="f:drop">Discard</button>'}</div>` : ''}
     ${started && S.links.length ? '' : `<h2 class="part">Join a game</h2><p>${g ? '' : 'Paste the invite your friend sent you.'}</p>${joinBox()}${P.D.table && !h ? '<p class="tip">You have an unfinished game. It goes on when the host invites you again.</p>' : ''}${g ? '<div class="row"><button class="btn ghost" data-a="f:leave">Cancel</button></div>' : ''}`}
     ${g ? '' : `<h2 class="part">Host a game</h2>${c.seats.map((v, i) => `<div class="fseat"><div class="botrow"><i class="chip" style="background:${root.Board.PCOL[i + 1]}"></i><span>Seat ${i + 2}</span>${seg('f:seat:' + i, v, [['f', 'Friend'], [0, 'Rookie'], [1, 'Casual'], [2, 'Skilled'], [3, 'Expert'], ['x', 'None']])}</div>${v === 'f' ? `<div class="flink">${linkBox(i)}</div>` : ''}</div>`).join('')}
-    <div class="optrow"><label>Island</label>${seg('f:map', c.map, [['balanced', 'Balanced'], ['random', 'Wild']])}</div><div class="optrow"><label>Points to win</label>${seg('f:target', c.target, [[8, '8'], [10, '10'], [12, '12']])}</div><div class="optrow"><label>Dice</label>${seg('f:dice', c.dice, [['random', 'Random'], ['balanced', 'Even spread']])}</div>
+    ${U.rules('f:', c)}
     <div class="startrow"><button class="btn pri xl" data-a="f:start" ${canStart() ? '' : 'disabled'}>Start game</button>${started && S.links.length ? '<button class="btn ghost" data-a="f:leave">Close the table</button>' : ''}</div>${canStart() ? '' : `<p class="tip">${free ? 'Every friend seat needs someone before you can start.' : 'Set at least one seat to Friend.'}</p>`}${h ? '<p class="tip">Starting a new game deletes the unfinished one.</p>' : ''}`}
     <p class="tip">The coach stays silent during games with friends. Afterwards you get your own review.</p>`; }
   return `<div class="cols"><section class="setup">${main}</section><aside class="side">${record()}</aside></div>`; }
@@ -107,12 +106,12 @@ const subs = seats => S && S.role === 'host' && S.room ? seats.map((q, i) => i).
 const q0 = q => q.id && !q.on && q.sub != null;
 
 const on = {
-  invite: (i, stun) => invite(+i, stun === '1'), copy: id => copy($('#' + id).value, '<b>Copied</b>'), start, resume: () => { if (named()) { resume(); } }, leave: () => { leave(); draw(); },
+  invite: (i, stun) => invite(+i, stun === '1'), copy: id => copy($('#' + id).value, '<b>Copied</b>'), start, resume, leave: () => { leave(); draw(); },
   drop: k => { if (k === '1') { P.D.hosted = P.D.table = null; P.save(true); } ask = k == null; draw(); },
   paste: async id => { try { const t = await navigator.clipboard.readText(); if (t.trim()) input(id, t); else U.toast('The clipboard is empty.', 'warn'); } catch (e) { const t = $('#' + id); if (t) t.focus(); U.toast('Press Ctrl+V to paste (Cmd+V on a Mac).'); } },
   seat: (i, v) => { const l = linkAt(+i); if (l && v !== 'f') cut(l); cfg().seats[+i] = v === 'f' || v === 'x' ? v : +v; P.save(); lobby(); draw(); }, sub: i => { const l = linkAt(+i - 1); if (l) cut(l); if (S && S.room) S.room.sub(+i, 2); }
 };
-['map', 'target', 'dice'].forEach(k => { on[k] = v => { cfg()[k] = isNaN(+v) ? v : +v; P.save(); lobby(); draw(); }; });
+['map', 'shape', 'limit', 'target', 'dice'].forEach(k => { on[k] = v => { cfg()[k] = isNaN(+v) ? v : +v; P.save(); lobby(); draw(); }; });
 function input(id, text) { if (id === 'fc-j') return join(text); const m = /^fc-a(\d)$/.exec(id), l = m && linkAt(+m[1]); if (l) answered(l, text); }
 root.Friends = { init, on: (k, ...x) => { if (on[k]) on[k](...x); }, input, page, missing, subs, act, got, leave, linked, get active() { return !!S; }, get hosting() { return !!S && S.role === 'host'; }, get S() { return S; } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

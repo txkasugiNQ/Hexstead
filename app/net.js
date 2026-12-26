@@ -2,7 +2,7 @@
    The two sides swap an invite and an answer as text, over any messenger. Knows nothing about the game itself. */
 (function (root) {
 'use strict';
-const VERSION = 1, MARK = { i: 'HEXINVITE', a: 'HEXANSWER' };
+const VERSION = 2, MARK = { i: 'HEXINVITE', a: 'HEXANSWER' };
 /* Address helpers. Asked only when a link is made with stun = true; they tell a computer its own address and see no game data.
    The Windows app allows exactly these two names, see windows/Program.cs. */
 const STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'];

@@ -1,7 +1,7 @@
 /* Hexstead strategy brain: position evaluation shared by the bots and the coach. */
 (function (root) {
 'use strict';
-const X = root.HX, T = X.T, PIPS = X.PIPS, COST = X.COST, sum = X.sum, has = X.has;
+const X = root.HX, topo = X.topo, PIPS = X.PIPS, COST = X.COST, sum = X.sum, has = X.has;
 
 /* Weights. Tuned by self-play (tools/sim.js). Unit of placement scores: "pips of production". */
 const W = {
@@ -20,14 +20,14 @@ const W = {
 
 /* ---------- basics ---------- */
 function pipsOf(s, p) { // production pips by resource
-  const o = [0,0,0,0,0];
-  for (let h = 0; h < 19; h++) { const H = s.hex[h]; if (H.t < 0) continue; const vs = T.hexes[h].v;
+  const T = topo(s), o = [0,0,0,0,0];
+  for (let h = 0; h < s.hex.length; h++) { const H = s.hex[h]; if (H.t < 0) continue; const vs = T.hexes[h].v;
     for (let k = 0; k < 6; k++) if (s.vo[vs[k]] === p) o[H.t] += PIPS[H.n] * s.vc[vs[k]]; }
   return o;
 }
 function liveRate(s, p) { // cards per roll, robbed hex mostly discounted
-  const o = [0,0,0,0,0];
-  for (let h = 0; h < 19; h++) { const H = s.hex[h]; if (H.t < 0) continue; const vs = T.hexes[h].v, f = (h === s.robber ? 0.4 : 1) / 36;
+  const T = topo(s), o = [0,0,0,0,0];
+  for (let h = 0; h < s.hex.length; h++) { const H = s.hex[h]; if (H.t < 0) continue; const vs = T.hexes[h].v, f = (h === s.robber ? 0.4 : 1) / 36;
     for (let k = 0; k < 6; k++) if (s.vo[vs[k]] === p) o[H.t] += PIPS[H.n] * s.vc[vs[k]] * f; }
   return o;
 }
@@ -35,21 +35,21 @@ function boardPips(s) { const o = [0,0,0,0,0]; s.hex.forEach(h => { if (h.t >= 0
 function resWorth(s) {
   const key = W.scar + '|' + W.base.join();
   if (s._rw && s._rwk === key) return s._rw;
-  const b = boardPips(s), avg = [13, 9.7, 13, 13, 9.7]; // typical board
+  const b = boardPips(s), k = sum(b) / 58, avg = [13, 9.7, 13, 13, 9.7].map(x => x * k); // typical board, and larger maps in proportion
   const w = b.map((x, r) => W.base[r] * (1 + W.scar * Math.max(-0.6, Math.min(0.8, avg[r] / Math.max(3, x) - 1))));
   Object.defineProperty(s, '_rw', { value: w, enumerable: false, configurable: true });
   Object.defineProperty(s, '_rwk', { value: key, enumerable: false, configurable: true });
   return w;
 }
 function numbersOf(s, p) {
-  const o = new Array(13).fill(0);
-  for (let v = 0; v < 54; v++) if (s.vo[v] === p) T.verts[v].h.forEach(h => { if (s.hex[h].n) o[s.hex[h].n]++; });
+  const T = topo(s), o = new Array(13).fill(0);
+  for (let v = 0; v < s.vo.length; v++) if (s.vo[v] === p) T.verts[v].h.forEach(h => { if (s.hex[h].n) o[s.hex[h].n]++; });
   return o;
 }
 
 /* ---------- worth of a crossing for a player, split into explainable parts ---------- */
 function place(s, p, v, ctx, shallow) {
-  const w = resWorth(s), own = ctx ? ctx.own : pipsOf(s, p), nums = ctx ? ctx.nums : numbersOf(s, p);
+  const T = topo(s), w = resWorth(s), own = ctx ? ctx.own : pipsOf(s, p), nums = ctx ? ctx.nums : numbersOf(s, p);
   const add = [0,0,0,0,0], seen = {};
   let prod = 0, raw = 0, dupe = 0;
   const hs = T.verts[v].h;
@@ -84,19 +84,19 @@ function rankPlaces(s, p, spots) {
 
 /* ---------- distances over the road network ---------- */
 function reach(s, p) { // roads needed to reach each crossing + how to get there
-  const d = new Array(54).fill(99), from = new Array(54).fill(-1), q = [];
-  for (let v = 0; v < 54; v++) if (s.vo[v] === p || (X.touches(s, p, v))) { d[v] = 0; if (s.vo[v] < 0 || s.vo[v] === p) q.push(v); }
+  const T = topo(s), d = new Array(s.vo.length).fill(99), from = new Array(s.vo.length).fill(-1), q = [];
+  for (let v = 0; v < s.vo.length; v++) if (s.vo[v] === p || (X.touches(s, p, v))) { d[v] = 0; if (s.vo[v] < 0 || s.vo[v] === p) q.push(v); }
   for (let i = 0; i < q.length; i++) {
     const v = q[i], es = T.verts[v].e;
     for (let j = 0; j < es.length; j++) { const e = es[j]; if (s.eo[e] >= 0) continue;
       const E = T.edges[e], u = E.a === v ? E.b : E.a;
       if (d[u] > d[v] + 1) { d[u] = d[v] + 1; from[u] = e; if (s.vo[u] < 0) q.push(u); } }
   }
-  return { d, from };
+  return { d, from, T };
 }
 function pathTo(rc, v) {
   const path = []; let g = 0;
-  while (rc.d[v] > 0 && rc.from[v] >= 0 && g++ < 20) { const e = rc.from[v]; path.push(e); const E = T.edges[e]; v = E.a === v ? E.b : E.a; }
+  while (rc.d[v] > 0 && rc.from[v] >= 0 && g++ < 20) { const e = rc.from[v]; path.push(e); const E = rc.T.edges[e]; v = E.a === v ? E.b : E.a; }
   return path.reverse();
 }
 
@@ -153,8 +153,8 @@ function afterRoads(s, p, v, edges, ctx) {
 }
 /* Can p settle the matter now? Returns the roads that lock rivals out of v, or null. */
 function secure(s, p, v, wait, k, ctx) {
-  const near = e => Math.hypot(T.edges[e].x - T.verts[v].x, T.edges[e].y - T.verts[v].y) < 3.2;
-  const open = () => { const o = []; for (let e = 0; e < 72; e++) if (near(e) && X.canRoad(s, p, e)) o.push(e); return o; };
+  const T = topo(s), near = e => Math.hypot(T.edges[e].x - T.verts[v].x, T.edges[e].y - T.verts[v].y) < 3.2;
+  const open = () => { const o = []; for (let e = 0; e < s.eo.length; e++) if (near(e) && X.canRoad(s, p, e)) o.push(e); return o; };
   let best = null;
   const take = c => { if (!best || c.risk < best.risk - 1e-9 || (c.risk < best.risk + 1e-9 && (c.d < best.d || (c.d === best.d && c.edges.length < best.edges.length)))) best = c; };
   const first = open().map(e => afterRoads(s, p, v, [e], ctx)); first.forEach(take);
@@ -183,7 +183,7 @@ function goals(s, p, opt) {
   if (P.sl > 0) {
     const ctx = { own: pipsOf(s, p), nums: numbersOf(s, p) };
     const ctx2 = { hand, rate, trade, foes: {}, reaches: rcs }, k = roadsNow(s, p, hand, trade), found = [];
-    for (let v = 0; v < 54; v++) { const d = rc.d[v]; if (d > 4 || d > P.rl || !X.openSpot(s, v)) continue;
+    for (let v = 0; v < s.vo.length; v++) { const d = rc.d[v]; if (d > 4 || d > P.rl || !X.openSpot(s, v)) continue;
       const pl = place(s, p, v, ctx), mineT = eta(hand, rate, spotCost(d), trade, n);
       found.push({ kind: 'settle', v, d, cost: spotCost(d), place: pl, wait: contest(s, p, v, d, rcs), riskP: contest(s, p, v, d, rcs, mineT, ctx2.foes), vpNow: d === 0 ? 1 : 0, value: 1 + pl.score * prodW, mineT }); }
     if (k) found.filter(g => g.wait >= 0.2 && !(g.d === 0 && g.mineT === 0)).sort((a, b) => b.value - a.value).slice(0, 5).forEach(g => {
@@ -216,7 +216,7 @@ function goals(s, p, opt) {
   return out;
 }
 function cityWorth(s, p, v) {
-  const w = resWorth(s), own = pipsOf(s, p), add = [0,0,0,0,0]; let raw = 0, prod = 0, robbed = 0;
+  const T = topo(s), w = resWorth(s), own = pipsOf(s, p), add = [0,0,0,0,0]; let raw = 0, prod = 0, robbed = 0;
   T.verts[v].h.forEach(h => { const H = s.hex[h]; if (H.t < 0) return; const k = PIPS[H.n]; add[H.t] += k; raw += k;
     let q = k * w[H.t] * (H.t >= 3 ? 1.12 : 1) * Math.max(0.6, 1 - W.sat * 0.6 * own[H.t]);
     if (s.robber === h) { q *= 0.75; robbed = k; } prod += q; });
@@ -236,8 +236,8 @@ function extend(s, p, depth) { // best way to lengthen the longest path
 /* ---------- robber ---------- */
 function threat(s, q) { return 0.5 + X.vp(s, q, true) / s.target * 1.5; }
 function rankRobber(s, p) {
-  const out = [];
-  for (let h = 0; h < 19; h++) { if (h === s.robber) continue;
+  const T = topo(s), out = [];
+  for (let h = 0; h < s.hex.length; h++) { if (h === s.robber) continue;
     const H = s.hex[h], k = H.t >= 0 ? PIPS[H.n] : 0, w = H.t >= 0 ? resWorth(s)[H.t] : 0;
     let dmg = 0, self = 0; const hit = {};
     T.hexes[h].v.forEach(v => { const q = s.vo[v]; if (q < 0) return; const x = k * w * s.vc[v];
@@ -252,8 +252,8 @@ function rankRobber(s, p) {
 
 /* ---------- opening roads ---------- */
 function rankSetupRoads(s, p) {
-  const v0 = s.lastV, ctx = { own: pipsOf(s, p), nums: numbersOf(s, p) };
-  const open = []; for (let v = 0; v < 54; v++) if (X.openSpot(s, v)) open.push({ v, q: place(s, p, v, ctx, true).score });
+  const T = topo(s), v0 = s.lastV, ctx = { own: pipsOf(s, p), nums: numbersOf(s, p) };
+  const open = []; for (let v = 0; v < s.vo.length; v++) if (X.openSpot(s, v)) open.push({ v, q: place(s, p, v, ctx, true).score });
   open.sort((a, b) => b.q - a.q);
   const coming = s.order.length - s.oi - 1, hot = new Set(open.slice(0, coming).map(o => o.v));
   return T.verts[v0].e.filter(e => s.eo[e] < 0).map(e => {
@@ -331,7 +331,7 @@ function useDev(s, p, lv, gs) {
   const P = s.p[p]; if (s.played || s.free) return null;
   const top = gs[0];
   if (P.dev[0]) {
-    const own = T.hexes[s.robber].v.some(v => s.vo[v] === p), cur = s.la >= 0 ? s.p[s.la].knights : 0;
+    const own = topo(s).hexes[s.robber].v.some(v => s.vo[v] === p), cur = s.la >= 0 ? s.p[s.la].knights : 0;
     const army = s.la !== p && P.knights + 1 >= Math.max(3, cur + 1);
     if (own || army || P.dev[0] >= 2 || (lv >= 2 && P.knights + P.dev[0] >= Math.max(3, cur + 1) - 1) || R() < (lv >= 2 ? 0.25 : 0.12)) return { t: 'knight' };
   }
@@ -356,7 +356,7 @@ function decide(s, p, lv, mem) {
   }
   if (s.free) return freeRoad(s, p, L);
   if (s.phase === 'roll') {
-    if (s.p[p].dev[0] && !s.played) { const own = T.hexes[s.robber].v.some(v => s.vo[v] === p); if (own && lv >= 1) return { t: 'knight' }; }
+    if (s.p[p].dev[0] && !s.played) { const own = topo(s).hexes[s.robber].v.some(v => s.vo[v] === p); if (own && lv >= 1) return { t: 'knight' }; }
     return { t: 'roll' };
   }
   const P = s.p[p];
@@ -368,7 +368,7 @@ function decide(s, p, lv, mem) {
   if (!gs.length || mem.lazy) return { t: 'end' };
   const top = gs[0], tr = X.rates(s, p);
   // build the top goal, or anything that does not slow it down
-  const over = sum(P.res) > 7;
+  const over = sum(P.res) >= X.limitOf(s);
   for (let i = 0; i < Math.min(gs.length, 8); i++) { const g = gs[i];
     if (i > 0 && g.score < top.score * 0.25 && !over) continue;
     const a = step(s, p, g, gs.rc, tr, L); if (!a) continue;

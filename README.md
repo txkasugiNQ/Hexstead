@@ -8,6 +8,15 @@ An offline strategy trainer for hex-island settling games, with games against fr
 - `tools/` holds the checks. Example, from this folder:
   `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc app/engine.js app/ai.js tools/sim.js -- levels 100 1`
 
+## Setting up a game
+
+These settings exist for games against bots and with friends (there the host chooses, and everyone at the table sees it).
+
+- **Map:** Classic, Lagoon, Crescent, Narrows, Long Coast or Big Island. A map is a drawing of its hexes in `SHAPES` in `engine.js`; everything else (crossings, roads, shore, harbors, land and numbers) follows from it. To add one, add a drawing with at least 19 hexes and run `node tools/map-test.js`.
+- **Discard on a 7:** from how many cards on a player loses half the hand: 8 (the usual rule), 9, 10, 11, 12, or never.
+
+The name is asked for once, at the first start, and then belongs to that copy of the game. It is stored with the progress, survives a reset and can be changed in Settings.
+
 ## On another computer
 
 Clone the repository first.
@@ -34,7 +43,7 @@ Progress is not part of the repository. To move it, use Settings, Export progres
 
 2 to 4 people, each with their own copy of the same version. There is no game server and no account.
 
-1. The host opens Friends, sets a seat to Friend and creates an invite, a text of about 700 characters. Send it over any messenger.
+1. The host opens Friends, picks the map and the rules, sets a seat to Friend and creates an invite, a text of about 700 characters. Send it over any messenger.
 2. The friend pastes it under Join a game and sends the answer code back. The host pastes that, and the computers are linked.
 3. Free seats can be filled with bots. After a game the table stays open for the next one.
 
@@ -45,7 +54,7 @@ Progress is not part of the repository. To move it, use Settings, Export progres
 
 How it works: `Room` in `room.js` runs the real game on the host. Every seat, the host's own included, gets a view from `view()`, in which it is player 0 and other hands are only a guess with the right size. Actions from other computers pass `valid()`, texts pass `clean()` in `net.js`.
 
-Checks: `node tools/room-test.js` (rules, secrets, rating) and `node tools/friends-test.js` (several copies play through the real screens; needs Playwright). `tools/test-windows.js` lets the exe play against Edge.
+Checks: `node tools/map-test.js` (every map, the discard limit), `node tools/room-test.js` (rules, secrets, rating) and `node tools/friends-test.js` (several copies play through the real screens; needs Playwright). `tools/test-windows.js` lets the exe play against Edge.
 
 ## Notes on the code
 

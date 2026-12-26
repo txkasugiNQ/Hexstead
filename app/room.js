@@ -24,10 +24,10 @@ function viewEvents(ev, n, k) { const m = i => i < 0 ? i : (i - k + n) % n;
   return ev.map(e => { const o = X.clone(e); ['p', 'who', 'to', 'from'].forEach(x => { if (o[x] != null) o[x] = m(o[x]); }); if (o.e === 'dev' && o.p !== 0) o.c = -1; if (o.e === 'robber' && o.p !== 0 && o.who !== 0) o.r = -1; return o; }); }
 
 /* Actions come from other computers, so check every value before the engine sees it. Trades with players have their own way. */
-function valid(a) { if (!a || typeof a !== 'object') return null; switch (a.t) {
-  case 'settle': case 'city': return int(a.v, 0, 53) ? { t: a.t, v: a.v } : null;
-  case 'road': return int(a.e, 0, 71) ? { t: 'road', e: a.e } : null;
-  case 'robber': return int(a.h, 0, 18) && (a.who == null || int(a.who, -1, 3)) ? { t: 'robber', h: a.h, who: a.who == null ? -1 : a.who } : null;
+function valid(a, s) { const T = X.topo(s || {}); if (!a || typeof a !== 'object') return null; switch (a.t) {
+  case 'settle': case 'city': return int(a.v, 0, T.verts.length - 1) ? { t: a.t, v: a.v } : null;
+  case 'road': return int(a.e, 0, T.edges.length - 1) ? { t: 'road', e: a.e } : null;
+  case 'robber': return int(a.h, 0, T.hexes.length - 1) && (a.who == null || int(a.who, -1, 3)) ? { t: 'robber', h: a.h, who: a.who == null ? -1 : a.who } : null;
   case 'discard': case 'plenty': return cards(a.res) ? { t: a.t, res: a.res.slice() } : null;
   case 'monopoly': return int(a.r, 0, 4) ? { t: 'monopoly', r: a.r } : null;
   case 'bank': return int(a.give, 0, 4) && int(a.get, 0, 4) ? { t: 'bank', give: a.give, get: a.get } : null;
@@ -44,7 +44,7 @@ function rate(seats, pts, winner) { const h = seats.map((q, i) => i).filter(i =>
    seats: { id, name, r, n } for people (id null for bots), on: connected, sub: level of the bot that plays for them or null */
 class Room {
   constructor(o) { Object.assign(this, { gid: o.gid, s: o.s, seats: o.seats, send: o.send, delay: o.delay || (() => 700), onChange: o.onChange || (() => {}), mem: o.s.p.map(() => ({})), offer: null, oid: 0, no: {}, tm: null, dead: false, wait: o.wait || 20000 }); }
-  static create(o) { const s = X.newGame({ seed: o.seed, map: o.map, target: o.target, dice: o.dice, players: o.seats.map(q => ({ name: q.name, bot: q.id ? null : q.bot })) }); return new Room({ ...o, s, seats: o.seats.map(q => ({ id: q.id || null, name: q.name, r: q.r, n: q.n, on: !!q.on, sub: null })) }); }
+  static create(o) { const s = X.newGame({ seed: o.seed, map: o.map, shape: o.shape, limit: o.limit, target: o.target, dice: o.dice, players: o.seats.map(q => ({ name: q.name, bot: q.id ? null : q.bot })) }); return new Room({ ...o, s, seats: o.seats.map(q => ({ id: q.id || null, name: q.name, r: q.r, n: q.n, on: !!q.on, sub: null })) }); }
   save() { return { gid: this.gid, s: this.s, seats: this.seats.map(q => ({ ...q, on: false })) }; }
   bot(k) { return this.s.p[k].bot != null ? this.s.p[k].bot : this.seats[k].sub; }
   away() { return this.seats.map((q, i) => i).filter(i => this.seats[i].id && !this.seats[i].on && this.seats[i].sub == null); }
@@ -66,7 +66,7 @@ class Room {
     if (this.dead || !this.seats[k]) return false; const s = this.s, no = err => { this.tell(k, [], { nack: id, err }); return false; };
     if (this.paused()) return no('The game is paused until everyone is back.'); if (!this.person(k)) return no('A bot is playing for you.');
     if (a && (a.t === 'offer' || a.t === 'answer' || a.t === 'deal' || a.t === 'cancel')) return this.trade(k, a, id, no);
-    const b = valid(a); if (!b) return no('That move is not possible.');
+    const b = valid(a, s); if (!b) return no('That move is not possible.');
     if (b.t === 'discard') b.p = k; else if (s.phase === 'discard' || s.cur !== k) return no('It is not your turn.');
     if (b.t === 'robber' && b.who >= 0) b.who = b.who < s.n ? (b.who + k) % s.n : -1;
     const r = X.act(s, b); if (!r.ok) return no(r.err); this.drop(); this.all(r.ev, k, { ack: id }); this.tick(); return true;
