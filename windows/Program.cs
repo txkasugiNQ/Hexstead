@@ -125,8 +125,8 @@ sealed class App : Form
 
             // No background traffic, and no name can be looked up except the two address helpers of app/net.js, which are asked only when
             // the player wants it. Games with friends link the computers directly: their invites need the real address of this
-            // computer, which the web view would otherwise replace by a made-up name.
-            var options = new CoreWebView2EnvironmentOptions("--host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE stun.l.google.com , EXCLUDE stun.cloudflare.com\" --disable-features=WebRtcHideLocalIpsWithMdns --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings "
+            // computer, which the web view would otherwise replace by a made-up name. (WebRTC looks names up with a dot at the end, hence the dots.)
+            var options = new CoreWebView2EnvironmentOptions("--host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE stun.l.google.com. , EXCLUDE stun.cloudflare.com.\" --disable-features=WebRtcHideLocalIpsWithMdns --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings "
                 + Environment.GetEnvironmentVariable("HEXSTEAD_BROWSER_ARGS")); // for tools/test-windows.js
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Local, "WebView2"), options);
             await web.EnsureCoreWebView2Async(env);
