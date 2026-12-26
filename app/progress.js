@@ -3,16 +3,18 @@
 'use strict';
 const KEY = 'hexstead-save';
 const fresh = () => ({ v: 1, name: 'You', xp: 0, skills: {}, games: [], reviews: [], daily: null, streak: { n: 0, last: null, best: 0 }, totals: { drills: 0 }, drillBest: {},
-  settings: { sound: true, speed: 'normal', coach: 'live', offers: true }, setup: { bots: [1, 1, 1], map: 'balanced', target: 10, dice: 'random' }, game: null, mistakes: [], mastered: 0, reports: [] });
+  settings: { sound: true, speed: 'normal', coach: 'live', offers: true, helper: 'ask' }, setup: { bots: [1, 1, 1], map: 'balanced', target: 10, dice: 'random' }, game: null, mistakes: [], mastered: 0, reports: [],
+  /* friends: own id and rating, people met; hosted: the unfinished game run here; table: own notes on the unfinished game with friends; pending: results that did not reach a player yet */
+  friends: { id: null, rating: 1000, n: 0, met: {}, setup: { seats: ['f', 'x', 'x'], map: 'balanced', target: 10, dice: 'random' } }, hosted: null, table: null, pending: {} });
 let D = fresh();
 const native = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.save;
 function load() { let raw = null; try { raw = native ? root.__SAVE__ : localStorage.getItem(KEY); if (typeof raw === 'string') raw = JSON.parse(raw); } catch (e) { raw = null; }
   if (valid(raw)) adopt(raw); else { P.D = D; daily(); } }
 const valid = r => !!r && r.v === 1 && typeof r.xp === 'number' && Array.isArray(r.games) && Array.isArray(r.reviews) && !!r.totals && !!r.streak;
-function adopt(raw) { const f = fresh(); P.oldSave = !raw.mistakes; D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup) }); P.D = D; daily(); }
+function adopt(raw) { const f = fresh(); P.oldSave = !raw.mistakes; D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup), friends: Object.assign(f.friends, raw.friends) }); P.D = D; daily(); }
 /* Reads an exported file. Markup is stripped, because parts of a save are shown on the page. */
 function parse(text) { let r; try { r = JSON.parse(text, (k, v) => typeof v === 'string' ? v.replace(/[<>]/g, '') : v); } catch (e) { return null; }
-  if (!valid(r)) return null; if (r.game) r.game.log = []; return r; }
+  if (!valid(r)) return null; if (r.game) r.game.log = []; if (r.table) r.table.log = []; return r; }
 let timer = null;
 function save(now) { clearTimeout(timer); const go = () => { const t = JSON.stringify(D); try { if (native) native.postMessage(t); else localStorage.setItem(KEY, t); } catch (e) { D.reviews = D.reviews.slice(0, 2); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e2) { console.error('save failed', e2); } } }; if (now) go(); else timer = setTimeout(go, 250); }
 
@@ -66,6 +68,12 @@ function solveMistake(id, ok) { const x = D.mistakes.find(q => q.id === id); if 
   if (!ok) x.hits = 0; else if (++x.hits >= 2) { D.mistakes = D.mistakes.filter(q => q !== x); D.mastered++; r = 'mastered'; } else { x.due = dayPlus(2); r = 'later'; }
   save(); return r; }
 function report(x) { D.reports.push(Object.assign({ id: Date.now(), date: today() }, x)); if (D.reports.length > 40) D.reports.shift(); save(true); }
+/* ---------- friends ---------- */
+function me() { const f = D.friends; if (!f.id) { f.id = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join(''); save(true); } return { id: f.id, name: D.name, r: f.rating, n: f.n }; }
+/* Books one finished game. seats, pts and winner count from the own player (0). Returns the rating change. */
+function friendGame(seats, pts, winner) { const f = D.friends, dr = root.Rooms.rate(seats, pts, winner), val = i => i === winner ? 1e6 : pts[i];
+  seats.forEach((q, i) => { if (!i || !q.id) return; const m = f.met[q.id] = Object.assign({ n: 0, up: 0, down: 0 }, f.met[q.id]); m.name = q.name; m.n++; m.r = q.r + dr[i]; m.last = today(); if (val(0) > val(i)) m.up++; if (val(0) < val(i)) m.down++; });
+  f.rating += dr[0]; f.n++; save(); return dr[0]; }
 function reset() { const g = D.settings; D = fresh(); D.settings = g; P.D = D; daily(); save(true); }
-const P = root.Progress = { load, save, level, nextTitle, TASKS, task, daily, today, daySeed, track, addXP, skill, skillAvg, reset, D, parse, adopt, addMistake, dueMistakes, solveMistake, report };
+const P = root.Progress = { load, save, level, nextTitle, TASKS, task, daily, today, daySeed, track, addXP, skill, skillAvg, reset, D, parse, adopt, addMistake, dueMistakes, solveMistake, report, me, friendGame };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

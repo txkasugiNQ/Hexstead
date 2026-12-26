@@ -4,7 +4,9 @@
 const X = root.HX, T = X.T, U = 100;
 const LAND = ['#4E8C68', '#C9765A', '#A9CB7C', '#E8C35C', '#8F9BAB'], WASTE = '#DCCFAE';
 const DARK = ['#2F6A4B', '#A4553B', '#7FA653', '#C2952B', '#66738A'];
-const PCOL = ['#2B5FD9', '#C9304F', '#7A3FB8', '#28343C'];
+const SEAT = ['#2B5FD9', '#C9304F', '#7A3FB8', '#28343C'], PCOL = SEAT.slice();
+/* With friends everyone keeps one colour on all screens, although each screen counts from its own player. */
+const tint = (seat, n) => { for (let i = 0; i < 4; i++) PCOL[i] = seat && i < n ? SEAT[(i + seat) % n] : SEAT[i]; };
 const pt = (x, y) => (x * U).toFixed(1) + ',' + (y * U).toFixed(1);
 const hexPts = (h, k) => [0,1,2,3,4,5].map(i => { const a = Math.PI / 180 * (60 * i - 90); return pt(h.x + Math.cos(a) * k, h.y + Math.sin(a) * k); }).join(' ');
 
@@ -72,5 +74,5 @@ function draw(s, opts) {
   (sp.v || []).forEach(v => { o += `<g class="sv" data-v="${v}" transform="translate(${pt(T.verts[v].x, T.verts[v].y).replace(',', ' ')})"><circle r="27" class="hitc"/><circle r="15" class="vis"/></g>`; });
   return `<svg class="board" viewBox="-560 -510 1120 1020" role="img" aria-label="Island map">${o}</svg>`;
 }
-root.Board = { draw, icon, ICON, PCOL, LAND, DARK };
+root.Board = { tint, draw, icon, ICON, PCOL, LAND, DARK };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

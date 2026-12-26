@@ -17,7 +17,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyProduct("Hexstead")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
-// Hexstead: a small native window around the bundled game. No network access is used.
+// Hexstead: a small native window around the bundled game. The network is used only for games with friends (app/net.js).
 // Windows counterpart of mac/main.swift. Built by build.ps1 with the C# 5 compiler that is part of Windows,
 // so newer language features ($"", ?., out var) do not work here.
 static class Program
@@ -123,8 +123,10 @@ sealed class App : Form
             if (!File.Exists(dll) || !File.ReadAllBytes(dll).SequenceEqual(loader)) { Directory.CreateDirectory(lib); File.WriteAllBytes(dll, loader); }
             CoreWebView2Environment.SetLoaderDllFolderPath(lib);
 
-            // No name lookups and no background traffic: the web view stays offline too.
-            var options = new CoreWebView2EnvironmentOptions("--host-resolver-rules=\"MAP * ~NOTFOUND\" --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings "
+            // No background traffic, and no name can be looked up except the two address helpers of app/net.js, which are asked only when
+            // the player wants it. Games with friends link the computers directly: their invites need the real address of this
+            // computer, which the web view would otherwise replace by a made-up name.
+            var options = new CoreWebView2EnvironmentOptions("--host-resolver-rules=\"MAP * ~NOTFOUND , EXCLUDE stun.l.google.com , EXCLUDE stun.cloudflare.com\" --disable-features=WebRtcHideLocalIpsWithMdns --disable-background-networking --disable-component-update --disable-domain-reliability --no-pings "
                 + Environment.GetEnvironmentVariable("HEXSTEAD_BROWSER_ARGS")); // for tools/test-windows.js
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Local, "WebView2"), options);
             await web.EnsureCoreWebView2Async(env);
@@ -138,6 +140,8 @@ sealed class App : Form
             core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += (s, a) => a.Response = Answer(env, new Uri(a.Request.Uri));
             core.NavigationStarting += (s, a) => a.Cancel = new Uri(a.Uri).Host != Host; // stay offline
+            core.PermissionRequested += (s, a) => a.State = a.PermissionKind == CoreWebView2PermissionKind.ClipboardRead // "Paste" for invites
+                ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
             core.NewWindowRequested += (s, a) => a.Handled = true;
             core.WebMessageReceived += Received;
             core.NavigationCompleted += (s, a) => web.Focus();
@@ -237,7 +241,7 @@ sealed class App : Form
             if (!closing)
             {
                 closing = true;
-                web.CoreWebView2.ExecuteScriptAsync("try { Progress.save(true) } finally { chrome.webview.postMessage('closed') }");
+                web.CoreWebView2.ExecuteScriptAsync("try { hexsteadClosing(); Progress.save(true) } finally { chrome.webview.postMessage('closed') }");
                 var t = new System.Windows.Forms.Timer { Interval = 2000 }; // the page does not answer
                 t.Tick += (s, a) => { t.Stop(); done = true; Close(); };
                 t.Start();

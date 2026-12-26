@@ -51,18 +51,21 @@ foreach ($p in Get-Process Hexstead -ErrorAction SilentlyContinue) {
 $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
 [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $b.Size); $i.Save('${path.join(out, 'failure.png')}')`);
 
-async function start() {
-  const p = spawn(exe, [], { env: { ...process.env, HEXSTEAD_BROWSER_ARGS: '--remote-debugging-port=' + port }, stdio: 'ignore' });
-  p.on('exit', c => { p.code = c; });
-  const t = await until('page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url.includes('index.html')), 25000);
+async function attach(port, part) {
+  const t = await until('page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page' && t.url.includes(part)), 25000);
   const ws = new WebSocket(t.webSocketDebuggerUrl), open = new Map(); let n = 0;
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   ws.onmessage = m => { const d = JSON.parse(m.data); if (open.has(d.id)) { open.get(d.id)(d); open.delete(d.id); } };
   const send = (method, params) => new Promise(r => { open.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
   const run = async js => { const { result: r } = await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(js.slice(0, 80) + ': ' + (r.exceptionDetails.exception.description || r.exceptionDetails.text)); return r.result.value; };
   await until('game loaded', () => run('!!window.HexsteadDebug'));
-  return { p, run, shot: async f => fs.writeFileSync(path.join(out, f), Buffer.from((await send('Page.captureScreenshot', {})).result.data, 'base64')),
-    close: async () => { ps(`if (-not (Get-Process -Id ${p.pid}).CloseMainWindow()) { throw 'no window' }`); await until('exit', () => p.code !== undefined); ws.close(); return p.code; } };
+  return { ws, run, shot: async f => fs.writeFileSync(path.join(out, f), Buffer.from((await send('Page.captureScreenshot', {})).result.data, 'base64')) };
+}
+async function start() {
+  const p = spawn(exe, [], { env: { ...process.env, HEXSTEAD_BROWSER_ARGS: '--remote-debugging-port=' + port }, stdio: 'ignore' });
+  p.on('exit', c => { p.code = c; }); const g = await attach(port, 'index.html');
+  return { ...g, p,
+    close: async () => { ps(`if (-not (Get-Process -Id ${p.pid}).CloseMainWindow()) { throw 'no window' }`); await until('exit', () => p.code !== undefined); g.ws.close(); return p.code; } };
 }
 const click = a => `document.querySelector('[data-a="${a}"]').click()`;
 const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
@@ -115,6 +118,22 @@ const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
   g = await start();
   check('imported progress is back after reopening', await g.run(`Progress.D.name + Progress.D.xp`) === 'Import ß500');
   await g.close();
+
+  /* a game with a friend: the exe hosts, Edge with the browser version joins */
+  g = await start();
+  const edge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].map(d => path.join(d, 'Microsoft', 'Edge', 'Application', 'msedge.exe')).find(f => fs.existsSync(f)), dir = path.join(out, 'edge');
+  const e = spawn(edge, ['--headless=new', '--no-first-run', '--remote-debugging-port=9444', '--user-data-dir=' + dir, 'file:///' + path.join(root, 'windows', 'Hexstead.html').replace(/\\/g, '/').replace(/ /g, '%20')], { stdio: 'ignore' }), f = await attach(9444, 'Hexstead.html');
+  const type = (q, t) => `(() => { const e = document.querySelector('${q}'); e.value = ${JSON.stringify(t)}; e.dispatchEvent(new Event('input', { bubbles: true })); })()`, value = q => `(document.querySelector('${q}') || {}).value`;
+  const found = await g.run(`(async () => { const o = {}; for (const stun of [false, true]) { const L = new Net.Link({ stun }); await L.invite({ n: 'x' }); o[stun] = (await Net.decode(L.code)).data.sdp.match(/a=candidate.*/g).map(l => l.split(' ')).map(l => l[7] + (/\\.local$/.test(l[4]) ? ' hidden' : '')); L.close(); } return o; })()`);
+  console.log('     addresses found', JSON.stringify(found)); check('invites hold the real address, and no outside address without the helper', found.false.length && found.false.every(t => t === 'host'), found); check('the address helper can be reached', found.true.includes('srflx'), found);
+  for (const [x, n] of [[g, 'Wirt'], [f, 'Gast']]) await x.run(`Progress.D.name = '${n}'; Progress.D.settings.speed = 'instant'; HexsteadDebug.go('friends'); ` + fs.readFileSync(path.join(root, 'tools', 'friends-play.js'), 'utf8'));
+  await g.run(click('f:invite:0')); await f.run(type('#fc-j', await until('invite', () => g.run(value('#fc-i0'))))); const answer = await until('answer', () => f.run(value('#fc-g')));
+  ps(`Set-Clipboard -Value '${answer}'`); await g.run(click('f:paste:fc-a0')); await until('connected after using the Paste button', () => g.run(`!!document.querySelector('.here')`)); check('the exe and Edge are linked', true);
+  await g.shot('5-table.png'); await g.run(click('f:start')); const mid = await Promise.all([g.run('netPlay(2, 6)'), f.run('netPlay(2, 6)')]); await g.shot('6-friends.png');
+  const ends = await Promise.all([g.run('netPlay(2)'), f.run('netPlay(2)')]); check('a game with a friend to the end', [...mid, ...ends].every(x => !x.errs.length), ends); await wait(300);
+  const rating = x => x.run('JSON.stringify([Progress.D.friends.rating, Progress.D.friends.n])'), r1 = JSON.parse(await rating(g)), r2 = JSON.parse(await rating(f)); check('both sides booked the same result', r1[1] === 1 && r2[1] === 1 && r1[0] + r2[0] === 2000 && r1[0] !== 1000, [r1, r2]);
+  await g.shot('7-review.png'); await g.close(); await until('Edge notices that the exe is closed', () => f.run(`HexsteadDebug.F.S.L.state === 'lost'`)); f.ws.close(); e.kill();
+  g = await start(); check('rating and result are back after reopening', JSON.stringify(r1) === await rating(g) && await g.run('Progress.D.games.some(x => x.net && x.net[0] === "Gast")')); await g.close();
 
   fs.writeFileSync(save, '{"v":1,"xp":');
   g = await start();

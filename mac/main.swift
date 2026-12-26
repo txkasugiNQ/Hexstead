@@ -1,7 +1,7 @@
 import Cocoa
 import WebKit
 
-// Hexstead: a small native window around the bundled game. No network access is used.
+// Hexstead: a small native window around the bundled game. The network is used only for games with friends (app/net.js).
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     var window: NSWindow!, web: WKWebView!
     let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Hexstead")
