@@ -3,15 +3,15 @@
 'use strict';
 const KEY = 'hexstead-save';
 const fresh = () => ({ v: 1, name: 'You', xp: 0, skills: {}, games: [], reviews: [], daily: null, streak: { n: 0, last: null, best: 0 }, totals: { drills: 0 }, drillBest: {},
-  settings: { sound: true, speed: 'normal', coach: 'live', offers: true, helper: 'ask' }, setup: { bots: [1, 1, 1], map: 'balanced', shape: 'classic', limit: 8, target: 10, dice: 'random' }, game: null, mistakes: [], mastered: 0, reports: [],
-  /* friends: own id and rating, people met; hosted: the unfinished game run here; table: own notes on the unfinished game with friends; pending: results that did not reach a player yet */
-  friends: { id: null, rating: 1000, n: 0, met: {}, setup: { seats: ['f', 'x', 'x'], map: 'balanced', shape: 'classic', limit: 8, target: 10, dice: 'random' } }, hosted: null, table: null, pending: {} });
+  settings: { sound: true, speed: 'normal', coach: 'live', offers: true, helper: 'ask', online: true }, setup: { bots: [1, 1, 1], map: 'balanced', shape: 'classic', limit: 8, target: 10, dice: 'random' }, game: null, mistakes: [], mastered: 0, reports: [],
+  /* friends: own id and rating, people met; key: secret for the friends server, addr: public address made from it, list: { a: address, name, id }, ignored: addresses that were turned down; hosted: the unfinished game run here; table: own notes on the unfinished game with friends; pending: results that did not reach a player yet */
+  friends: { key: null, addr: null, server: '', list: [], ignored: [], id: null, rating: 1000, n: 0, met: {}, setup: { seats: ['f', 'x', 'x'], map: 'balanced', shape: 'classic', limit: 8, target: 10, dice: 'random' } }, hosted: null, table: null, pending: {} });
 let D = fresh();
 const native = root.webkit && root.webkit.messageHandlers && root.webkit.messageHandlers.save;
 function load() { let raw = null; try { raw = native ? root.__SAVE__ : localStorage.getItem(KEY); if (typeof raw === 'string') raw = JSON.parse(raw); } catch (e) { raw = null; }
   if (valid(raw)) adopt(raw); else { P.D = D; daily(); } }
 const valid = r => !!r && r.v === 1 && typeof r.xp === 'number' && Array.isArray(r.games) && Array.isArray(r.reviews) && !!r.totals && !!r.streak;
-function adopt(raw) { const f = fresh(); P.oldSave = !raw.mistakes; D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup), friends: Object.assign(f.friends, raw.friends, { setup: Object.assign(f.friends.setup, raw.friends && raw.friends.setup) }) }); P.D = D; daily(); }
+function adopt(raw) { const f = fresh(); P.oldSave = !raw.mistakes; D = Object.assign(f, raw, { settings: Object.assign(f.settings, raw.settings), setup: Object.assign(f.setup, raw.setup), friends: Object.assign(f.friends, raw.friends, { setup: Object.assign(f.friends.setup, raw.friends && raw.friends.setup) }) }); ['list', 'ignored'].forEach(k => { if (!Array.isArray(D.friends[k])) D.friends[k] = []; }); P.D = D; daily(); }
 /* Reads an exported file. Markup is stripped, because parts of a save are shown on the page. */
 function parse(text) { let r; try { r = JSON.parse(text, (k, v) => typeof v === 'string' ? v.replace(/[<>]/g, '') : v); } catch (e) { return null; }
   if (!valid(r)) return null; if (r.game) r.game.log = []; if (r.table) r.table.log = []; return r; }

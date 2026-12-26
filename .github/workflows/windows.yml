@@ -3,7 +3,7 @@ name: Windows app
 on:
   workflow_dispatch:
   push:
-    paths: ['app/**', 'windows/**', 'build.ps1', 'tools/test-windows.js', 'tools/uitest.js', 'tools/friends-play.js', '.github/workflows/windows.yml']
+    paths: ['app/**', 'windows/**', 'server/**', 'build.ps1', 'tools/test-windows.js', 'tools/uitest.js', 'tools/friends-play.js', '.github/workflows/windows.yml']
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,9 @@ jobs:
       - name: Build
         shell: cmd
         run: powershell -ExecutionPolicy Bypass -File build.ps1
+      - name: Get Cloudflare's runtime for the friends server
+        run: npm ci
+        working-directory: server
       - name: Test
         run: node tools/test-windows.js
       - uses: actions/upload-artifact@v6

@@ -61,8 +61,8 @@ async function attach(port, part) {
   await until('game loaded', () => run('!!window.HexsteadDebug'));
   return { ws, run, shot: async f => fs.writeFileSync(path.join(out, f), Buffer.from((await send('Page.captureScreenshot', {})).result.data, 'base64')) };
 }
-async function start() {
-  const p = spawn(exe, [], { env: { ...process.env, HEXSTEAD_BROWSER_ARGS: '--remote-debugging-port=' + port }, stdio: 'ignore' });
+async function start(more = '') {
+  const p = spawn(exe, [], { env: { ...process.env, HEXSTEAD_BROWSER_ARGS: '--remote-debugging-port=' + port + more }, stdio: 'ignore' });
   p.on('exit', c => { p.code = c; }); const g = await attach(port, 'index.html');
   return { ...g, p,
     close: async () => { ps(`if (-not (Get-Process -Id ${p.pid}).CloseMainWindow()) { throw 'no window' }`); await until('exit', () => p.code !== undefined); g.ws.close(); return p.code; } };
@@ -137,6 +137,16 @@ const text = 'document.body.innerText', state = 'JSON.stringify(Progress.D)';
   const rating = x => x.run('JSON.stringify([Progress.D.friends.rating, Progress.D.friends.n])'), r1 = JSON.parse(await rating(g)), r2 = JSON.parse(await rating(f)); check('both sides booked the same result', r1[1] === 1 && r2[1] === 1 && r1[0] + r2[0] === 2000 && r1[0] !== 1000, [r1, r2]);
   await g.shot('7-review.png'); await g.close(); await until('Edge notices that the exe is closed', () => f.run(`HexsteadDebug.F.S.L.state === 'lost'`)); f.ws.close(); e.kill();
   g = await start(); check('rating and result are back after reopening', JSON.stringify(r1) === await rating(g) && await g.run('Progress.D.games.some(x => x.net && x.net[0] === "Gast")')); await g.close();
+
+  /* the friends list: the real server code under a workers.dev name on this computer. Changes the hosts file, so only on GitHub. */
+  if (process.env.GITHUB_ACTIONS) { const name = 'hexstead-test.workers.dev', flags = ['--ignore-certificate-errors', '--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets']; fs.appendFileSync(path.join(process.env.SystemRoot, 'System32', 'drivers', 'etc', 'hosts'), `\r\n127.0.0.1 ${name}\r\n`);
+    const log = fs.openSync(path.join(out, 'server.log'), 'w'); spawn('npx wrangler dev --ip 127.0.0.1 --port 443 --local-protocol https', { cwd: path.join(root, 'server'), shell: true, stdio: ['ignore', log, log] });
+    await until('friends server', () => new Promise(r => { const q = require('https').get({ host: '127.0.0.1', port: 443, rejectUnauthorized: false }, a => { a.resume(); r(a.statusCode === 200); }); q.on('error', () => r(false)); }), 60000);
+    g = await start(' ' + flags.join(' ')); const e = spawn(edge, ['--headless=new', '--no-first-run', '--remote-debugging-port=9445', '--user-data-dir=' + dir + '2', ...flags, 'file:///' + path.join(root, 'windows', 'Hexstead.html').replace(/\\/g, '/').replace(/ /g, '%20')], { stdio: 'ignore' }), f = await attach(9445, 'Hexstead.html');
+    await f.run(`Progress.rename('Freund'); HexsteadDebug.go('friends')`); await g.run(`HexsteadDebug.go('settings'); document.querySelector('#fc-s').value = '${name}'; ` + click('hub')); await until('the exe reaches the friends server', () => g.run(`Hub.state === 'on'`)); check('the exe reaches the friends server', true);
+    await f.run(`HexsteadDebug.F.input('fc-f', ${JSON.stringify(await g.run('Hub.code()'))})`); await until('request', () => g.run('Hub.asks.length === 1')); await g.run(`HexsteadDebug.go('friends')`); await g.run(`document.querySelector('[data-a^="f:agree"]').click()`); await until('both online', async () => await g.run(`!!document.querySelector('.frow .dot.on')`) && await f.run(`!!document.querySelector('.frow .dot.on')`)); check('friends after one code', true); await g.shot('8-friends-list.png');
+    await g.run(`document.querySelector('[data-a^="f:ring"]').click()`); await until('invite', () => f.run(`!!document.querySelector('.call')`)); await f.run(click('f:yes')); await until('linked', () => g.run(`!!document.querySelector('.here')`), 40000); check('invited and linked without a code', true); await g.close(); f.ws.close(); e.kill();
+    g = await start(' ' + flags.join(' ')); await until('online again by itself', () => g.run(`Hub.state === 'on' && Progress.D.friends.list[0].name === 'Freund'`)); check('the friends list is back after reopening', true); await g.close(); }
 
   fs.writeFileSync(save, '{"v":1,"xp":');
   g = await start();

@@ -1,12 +1,12 @@
 /* Runs inside the page: plays the own seat in a game with friends by clicking. await netPlay(level, stopTurn) */
-window.netPlay = async (lv, stopTurn) => { const H = HexsteadDebug, wait = ms => new Promise(r => setTimeout(r, ms)), errs = [], mem = {}; let idle = 0, tries = {}, turn = -1;
+window.netPlay = async (lv, stopTurn) => { const H = HexsteadDebug, wait = ms => new Promise(r => setTimeout(r, ms)), errs = [], mem = {}; let idle = 0, blind = 0, tries = {}, turn = -1;
   const click = q => { const b = document.querySelector(q); if (!b || b.disabled) return false; b.click(); return true; }, hit = q => { const e = document.querySelector(q); if (!e) return false; e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; };
   const settled = async () => { for (let i = 0; i < 1500 && H.G && H.G.sent; i++) await wait(2); };
   for (let i = 0; i < 20000 && !H.G; i++) await wait(5);
   while (H.view === 'game' && H.G) { const G = H.G, s = G.s; if (stopTurn && s.turn >= stopTurn) return { turn: s.turn, errs };
     if (++idle > 15000) { errs.push('STUCK ' + JSON.stringify({ phase: s.phase, cur: s.cur, need: s.need, paused: G.paused })); return { errs }; }
     if (s.phase === 'over' || G.sent || G.paused) { await wait(2); continue; } if (s.turn !== turn) { turn = s.turn; tries = {}; }
-    if (G.offer) { if (!(Math.random() < .5 && click('[data-a="answer:1"]'))) click('[data-a="answer:0"]'); await settled(); idle = 0; continue; }
+    if (G.offer) { if (!(Math.random() < .5 && click('[data-a="answer:1"]'))) if (!click('[data-a="answer:0"]') && ++blind > 500) { errs.push('an offer without buttons: ' + document.body.innerText.slice(0, 200)); return { errs }; } await settled(); await wait(1); idle = 0; continue; }
     if (s.phase === 'discard' ? !G.disc : s.cur !== 0) { await wait(2); continue; } idle = 0;
     const a = AI.decide(s, 0, lv, mem), key = JSON.stringify(a) + JSON.stringify(s.p[0].res) + s.phase; tries[key] = (tries[key] || 0) + 1; if (tries[key] > 6) { errs.push('no effect: ' + key + ' ' + G.mode + ' ' + document.body.innerText.slice(0, 200)); return { errs }; }
     if (a.t === 'settle' || a.t === 'city') { if (s.phase === 'main' && G.mode !== a.t) click(`[data-a="mode:${a.t}"]`); hit(`.sv[data-v="${a.v}"]`); } else if (a.t === 'road') { if (s.phase === 'main' && !s.free && G.mode !== 'road') click('[data-a="mode:road"]'); hit(`.se[data-e="${a.e}"]`); }
