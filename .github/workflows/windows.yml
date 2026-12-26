@@ -24,3 +24,21 @@ jobs:
           path: |
             Hexstead.exe
             build/test/
+  # A tag that belongs to a release: attach the exe that was just built and tested to it.
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - run: |
+          gh run download ${{ github.run_id }} --name Hexstead --dir out
+          sha256sum out/Hexstead.exe
+          gh release upload "$TAG" out/Hexstead.exe
