@@ -1,7 +1,8 @@
 /* Checks the friends server (server/worker.js) in Cloudflare's own runtime.
-     cd server && npm install && npx wrangler dev --port 8787        then, in another window: node tools/hub-test.js [address] */
+     cd server && npm install && npx wrangler dev --port 8787        then, in another window: node tools/hub-test.js [address]
+   With the address of a running server it checks that one. Behind a proxy: NODE_USE_ENV_PROXY=1. */
 'use strict';
-const url = `ws://${process.argv[2] || '127.0.0.1:8787'}/v1`, wait = ms => new Promise(r => setTimeout(r, ms)), key = c => c.repeat(64); let checks = 0;
+const at = process.argv[2] || '127.0.0.1:8787', url = `${/^127/.test(at) ? 'ws' : 'wss'}://${at}/v1`, wait = ms => new Promise(r => setTimeout(r, ms)), key = c => c.repeat(64); let checks = 0;
 const ok = (what, x, more) => { checks++; if (!x) throw new Error('FAILED: ' + what + ' ' + JSON.stringify(more === undefined ? '' : more)); console.log('ok   ' + what); };
 const until = async (what, f, ms = 5000) => { const end = Date.now() + ms; while (!f()) { if (Date.now() > end) throw new Error('timed out: ' + what); await wait(10); } ok(what, true); };
 async function copy(k, name, friends) { const ws = new WebSocket(url), c = { ws, name, got: [], list: null, code: null, send: m => ws.send(typeof m === 'string' ? m : JSON.stringify(m)) }; ws.onmessage = e => { if (e.data === 'pong') { c.pong = true; return; } const m = JSON.parse(e.data); c.got.push(m); if (m.t === 'you') c.a = m.a; if (m.t === 'list') c.list = m; }; ws.onclose = e => { c.code = e.code; };
